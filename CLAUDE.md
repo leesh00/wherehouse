@@ -53,16 +53,17 @@
 - Location: id, name, parentId, depth, order
 
   - 트리 구조. parentId가 null이면 최상위(방), 값이 있으면 그 위치의 하위(서랍장, 칸).
-  - 예: 방 > 1번 서랍장 > 2칸. depth는 0(방)부터 시작, 최대 2까지 허용.
+  - 가구 이름은 뒤에 숫자를 붙이고(서랍장1), 칸 이름은 위에서부터 1, 2, 3으로 한다. 새 가구는 2~3단으로 나눠 만든다.
+  - 예: 방 > 서랍장1 > 2. depth는 0(방)부터 시작, 최대 2까지 허용.
   - order는 같은 부모 안에서의 순서.
   - 기본 방: 방, 부엌, 화장실. 사용자가 추가·수정·삭제 가능.
 
 - Item: id, name, category, locationId, quantity, unit,
   purchasedAt(입고일), expiresAt(유통기한, 선택), memo, createdAt, updatedAt
 - 날짜는 ISO 문자열로 저장한다.
-- Item.locationId는 가장 구체적인 위치(예: 1번 서랍장)를 가리킨다.
+- Item.locationId는 가장 구체적인 위치(예: 서랍장1의 2번 칸)를 가리킨다.
 - 상위 위치의 재고 조회 시 하위 위치 재고까지 포함한다 (core/의 getDescendantIds 사용).
-- 위치 표시는 경로로 한다: "방 > 1번 서랍장" (core/의 getLocationPath 사용).
+- 위치 표시는 경로로 한다: "방 > 서랍장1" (core/의 getLocationPath 사용).
 - 재고가 있는 위치(하위 위치 포함)는 삭제할 수 없다. 재고가 없으면 하위 위치까지 함께 삭제한다.
 
 ## 화면 규칙

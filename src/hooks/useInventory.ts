@@ -7,7 +7,14 @@ import {
   moveLocation as getMovedLocations,
   removeLocation,
 } from "@/core/location";
-import { autoPlace } from "@/core/layout";
+import { BACKUP_VERSION, type ParsedBackup } from "@/core/backup";
+import {
+  autoPlace,
+  FURNITURE,
+  guessKind,
+  newSlots,
+  upgradeLocations,
+} from "@/core/layout";
 import { createIdbAdapter, type StorageAdapter } from "@/core/storage";
 import type { Item, ItemInput, Location, Placement, Theme } from "@/core/types";
 
@@ -29,11 +36,7 @@ interface InventoryState {
   renameLocation: (id: string, name: string) => Promise<void>;
   moveLocation: (id: string, dir: -1 | 1) => Promise<void>;
   deleteLocation: (id: string) => Promise<void>;
-  importData: (
-    locations: Location[],
-    items: Item[],
-    layout: Placement[],
-  ) => Promise<void>;
+  importData: (backup: ParsedBackup) => Promise<void>;
   saveRooms: (locations: Location[], layout: Placement[]) => Promise<void>;
   setTheme: (theme: Theme) => Promise<void>;
 }
@@ -97,8 +100,14 @@ export const useInventory = create<InventoryState>()((set, get) => {
     },
     async addLocation(name, parentId) {
       const loc = createLocation(get().locations, name, parentId);
-      await db().putLocations([loc]);
-      set({ locations: mergeLocations(get().locations, [loc]) });
+      const added = [loc];
+      // 방 아래 위치는 가구라서 칸까지 만든다 (008)
+      if (loc.depth === 1)
+        added.push(
+          ...newSlots(added, loc.id, FURNITURE[guessKind(loc.name)].slots),
+        );
+      await db().putLocations(added);
+      set({ locations: mergeLocations(get().locations, added) });
       await syncLayout(get().locations);
     },
     async renameLocation(id, name) {
@@ -120,7 +129,9 @@ export const useInventory = create<InventoryState>()((set, get) => {
       if (!left) throw new Error("등록된 재고가 있어 삭제할 수 없습니다");
       await get().saveRooms(left, get().layout);
     },
-    async importData(locations, items, layout) {
+    async importData({ version, locations: read, items, layout }) {
+      const locations =
+        version < BACKUP_VERSION ? upgradeLocations(read, layout) : read;
       const placed = autoPlace(locations, layout);
       await db().replaceAll(locations, items, placed);
       set({ locations, items, layout: placed });

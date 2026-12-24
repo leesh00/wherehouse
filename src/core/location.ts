@@ -17,7 +17,7 @@ export function getDescendantIds(locations: Location[], id: string): string[] {
   return ids;
 }
 
-/** "방 > 1번 서랍장" */
+/** "방 > 서랍장1" */
 export function getLocationPath(locations: Location[], id: string): string {
   const names: string[] = [];
   let cur = locations.find((l) => l.id === id);

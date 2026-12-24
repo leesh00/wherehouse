@@ -7,12 +7,15 @@ import {
   guessKind,
   HOUSE,
   moveWithin,
+  nextName,
   overlaps,
   resizeRoom,
   rotate,
+  setSlotCount,
+  upgradeLocations,
 } from "./layout";
 import { DEFAULT_LOCATIONS } from "./location";
-import type { Location, Placement } from "./types";
+import type { Item, Location, Placement } from "./types";
 
 const room = (id: string, order = 0): Location => ({
   id,
@@ -146,13 +149,15 @@ describe("addFurniture", () => {
 
   it("빈 자리에 기본 크기로 놓고 그 방 아래 위치를 만든다", () => {
     const added = addFurniture(rooms, [floor], "a", "shelf", " 책장 ");
-    expect(added?.location).toMatchObject({
-      name: "책장",
-      parentId: "a",
-      depth: 1,
-    });
+    const [shelf, ...slots] = added?.added ?? [];
+    expect(shelf).toMatchObject({ name: "책장", parentId: "a", depth: 1 });
+    expect(slots.map((s) => [s.name, s.parentId, s.depth, s.order])).toEqual([
+      ["1", shelf.id, 2, 0],
+      ["2", shelf.id, 2, 1],
+      ["3", shelf.id, 2, 2],
+    ]);
     expect(added?.placement).toEqual({
-      locationId: added?.location.id,
+      locationId: shelf.id,
       x: 0,
       y: 0,
       w: 2,
@@ -214,5 +219,63 @@ describe("rotate", () => {
     const fridge: Placement = { locationId: "a", x: 0, y: 0, w: 2, h: 2 };
     expect(rotate(fridge, area)?.front).toBe("right");
     expect(rotate({ ...fridge, w: 1, h: 5 }, area)).toBeNull();
+  });
+});
+
+const named = (id: string, name: string, parentId: string, order = 0) => ({
+  ...child(id, parentId, parentId === "a" ? 1 : 2),
+  name,
+  order,
+});
+
+describe("이름과 칸", () => {
+  it("새 가구 이름은 뒤에 쓰지 않은 번호를 붙인다", () => {
+    expect(nextName([], "drawer")).toBe("서랍장1");
+    expect(nextName(["서랍장1", "서랍장3"], "drawer")).toBe("서랍장2");
+    expect(nextName(["책상"], "desk")).toBe("책상2");
+  });
+
+  it("단을 늘리면 빈 번호로 더하고, 줄이면 뒤에서부터 없앤다", () => {
+    const two = [
+      room("a"),
+      named("f", "책상1", "a"),
+      named("s1", "1", "f", 0),
+      named("s3", "3", "f", 1),
+    ];
+    const three = setSlotCount(two, [], "f", 3);
+    expect(three?.slice(4)).toMatchObject([{ name: "2", order: 2 }]);
+    const stock = [{ locationId: "s3" } as Item];
+    expect(setSlotCount(two, stock, "f", 1)).toBeNull();
+    expect(setSlotCount(two, [], "f", 1)).toEqual(two.slice(0, 3));
+  });
+
+  it("upgradeLocations: 이름을 새 규칙으로 바꾸고 칸 없는 가구만 나눈다", () => {
+    const old = [
+      { ...room("a"), name: "1번 방" },
+      named("d", "1번 서랍장", "a", 0),
+      named("k", "책상", "a", 1),
+      named("low", "아랫서랍", "k", 2),
+      named("up", "윗서랍", "k", 0),
+      named("mid", "가운데 서랍", "k", 1),
+      named("c", "수납장", "a", 2),
+      named("w", "위생용품", "c", 0),
+    ];
+    const next = upgradeLocations(old, []);
+    expect(next.slice(0, 8).map((l) => l.name)).toEqual([
+      "1번 방",
+      "서랍장1",
+      "책상",
+      "3",
+      "1",
+      "2",
+      "수납장",
+      "위생용품",
+    ]);
+    expect(next.slice(8).map((l) => [l.parentId, l.name])).toEqual([
+      ["d", "1"],
+      ["d", "2"],
+      ["d", "3"],
+    ]);
+    expect(upgradeLocations(next, [])).toEqual(next);
   });
 });

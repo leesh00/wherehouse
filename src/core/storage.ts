@@ -1,4 +1,5 @@
 import { openDB, type DBSchema } from "idb";
+import { upgradeLocations } from "./layout";
 import { DEFAULT_LOCATIONS } from "./location";
 import type { Item, ItemInput, Location, Placement, Theme } from "./types";
 
@@ -58,8 +59,8 @@ async function runAtomic(
 
 export function createIdbAdapter(dbName = "wherehouse"): StorageAdapter {
   // 버전을 올릴 때는 이전 버전에서 없던 것만 만든다 (기존 데이터 유지)
-  const db = openDB<WhereHouseDB>(dbName, 4, {
-    upgrade(db, oldVersion, _newVersion, tx) {
+  const db = openDB<WhereHouseDB>(dbName, 5, {
+    async upgrade(db, oldVersion, _newVersion, tx) {
       if (oldVersion < 1) {
         const locations = db.createObjectStore("locations", {
           keyPath: "id",
@@ -72,6 +73,12 @@ export function createIdbAdapter(dbName = "wherehouse"): StorageAdapter {
         db.createObjectStore("layout", { keyPath: "locationId" });
       // 버전 3의 배치는 모두 1×1 "기타"로 자동 배치된 것이라(꾸미기 기능 없음) 비우고 새로 배치한다
       if (oldVersion === 3) tx.objectStore("layout").clear();
+      if (oldVersion >= 1 && oldVersion < 5) {
+        const store = tx.objectStore("locations");
+        const locations = await store.getAll();
+        const layout = await tx.objectStore("layout").getAll();
+        for (const l of upgradeLocations(locations, layout)) store.put(l);
+      }
     },
   });
 

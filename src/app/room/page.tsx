@@ -28,7 +28,7 @@ function RoomItems() {
         { id: rootId, label: "전체" },
         ...flattenTree(locations, rootId).map((l) => ({
           id: l.id,
-          // "방 > 1번 서랍장 > 2칸" → "1번 서랍장 > 2칸"
+          // "방 > 서랍장1 > 2" → "서랍장1 > 2"
           label: getLocationPath(locations, l.id).slice(rootPath.length + 3),
         })),
       ]

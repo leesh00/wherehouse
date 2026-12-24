@@ -83,7 +83,7 @@ export default function Settings() {
     )
       return setMessage("가져오기를 취소했습니다.");
     try {
-      await importData(parsed.locations, parsed.items, parsed.layout);
+      await importData(parsed);
       setMessage(
         `재고 ${parsed.items.length}개, 위치 ${parsed.locations.length}개를 가져왔습니다.`,
       );

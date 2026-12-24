@@ -88,7 +88,7 @@ export default function FurnitureSheet({
           <nav aria-label={`${furniture.name} 안의 칸`} className="p-4">
             <ul
               data-color={color}
-              className="mx-auto flex max-w-80 flex-col gap-2 rounded-md border-2 p-3"
+              className="mx-auto flex max-w-80 flex-col gap-2 rounded-md border p-3"
               style={{
                 background: "var(--c)",
                 borderColor: "var(--a)",
@@ -105,7 +105,7 @@ export default function FurnitureSheet({
                       scroll={false}
                       href={href(selected ? furniture.id : s.id)}
                       aria-current={selected ? "true" : undefined}
-                      className={`flex min-h-14 items-center justify-between gap-2 rounded-sm border-2 px-3 ${
+                      className={`flex min-h-14 items-center justify-between gap-2 rounded-sm border px-3 ${
                         selected ? "font-bold ring-2 ring-(--a)" : ""
                       }`}
                       style={{
@@ -129,7 +129,9 @@ export default function FurnitureSheet({
         <h3 className="px-4 pt-3 font-semibold">
           {open.id === furniture.id && slots.length > 0
             ? `${furniture.name} 전체`
-            : open.name}{" "}
+            : open.id === furniture.id
+              ? open.name
+              : `${furniture.name} > ${open.name}`}{" "}
           <span className="font-normal text-muted">
             재고 {count(open.id)}개
           </span>

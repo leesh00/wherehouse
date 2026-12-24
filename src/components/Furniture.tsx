@@ -105,7 +105,7 @@ function face(b: Box, left: boolean) {
       <polyline
         fill="none"
         stroke="var(--a)"
-        strokeWidth={0.1}
+        strokeWidth={0.07}
         points={points(at(u1, v1), at(u2, v2))}
       />
     ),

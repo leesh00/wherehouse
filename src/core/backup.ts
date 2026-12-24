@@ -8,8 +8,8 @@ import type {
   Placement,
 } from "./types";
 
-/** 2: 배치(layout) 추가. 1도 읽는다(배치는 자동 배치로 채움) */
-export const BACKUP_VERSION = 2;
+/** 2: 배치(layout) 추가(1은 자동 배치로 채움). 3: 새 이름·칸 규칙(1·2는 가져올 때 upgradeLocations로 바꾼다) */
+export const BACKUP_VERSION = 3;
 
 export interface Backup {
   app: "wherehouse";
@@ -41,6 +41,7 @@ export const backupFileName = (now = new Date()) =>
   `wherehouse-${now.toLocaleDateString("sv-SE")}.json`;
 
 export interface ParsedBackup {
+  version: number;
   locations: Location[];
   items: Item[];
   layout: Placement[];
@@ -77,8 +78,9 @@ export function parseBackup(text: string): ParsedBackup {
   ) {
     throw new Error("WhereHouse 백업 파일 형식이 아닙니다.");
   }
-  if (data.version !== 1 && data.version !== BACKUP_VERSION) {
-    throw new Error(`지원하지 않는 백업 버전입니다: ${String(data.version)}`);
+  const { version } = data;
+  if (version !== 1 && version !== 2 && version !== BACKUP_VERSION) {
+    throw new Error(`지원하지 않는 백업 버전입니다: ${String(version)}`);
   }
 
   const candidates = data.locations.filter(
@@ -194,6 +196,7 @@ export function parseBackup(text: string): ParsedBackup {
   }
 
   return {
+    version,
     locations: [...valid.values()],
     items,
     layout,

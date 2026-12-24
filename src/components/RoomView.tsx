@@ -26,7 +26,7 @@ import type { Edit } from "@/hooks/useDecorate";
 
 const WALL = 4.6; // 벽 높이 (칸)
 const PAD = 0.15;
-const LINE = 0.035;
+const LINE = 0.022;
 const OVERLAP = "다른 가구와 겹쳐서 놓을 수 없습니다.";
 // 브라우저 기본 초점 테두리는 viewBox 배율만큼 커져 그림을 덮으므로 끄고, 바깥 테두리를 굵게 한다
 const FOCUS = "group outline-none";
@@ -332,7 +332,7 @@ function RoomPicture({
               <Shadow p={p} />
               {/* 고르거나 초점이 오면 뒤에 굵은 선으로 한 번 더 그린다. 안쪽은 위 그림에 덮여 바깥 테두리만 굵어 보인다 */}
               <g
-                strokeWidth={5 * px}
+                strokeWidth={3.5 * px}
                 className={
                   edit && p.locationId === selectedId
                     ? ""
@@ -456,6 +456,13 @@ function RoomPicture({
                   ),
                 )
               }
+              onSlots={(n) =>
+                setBlocked(
+                  edit.setSlots(selected.locationId, n)
+                    ? ""
+                    : "없앨 칸에 재고가 있어 줄일 수 없습니다.",
+                )
+              }
               onColor={(color) => edit.change({ ...selected, color })}
               onRotate={() => {
                 const turned = rotate(selected, floor);
@@ -471,6 +478,7 @@ function RoomPicture({
             />
           )}
           <AddFurniture
+            names={placed.map((q) => nameOf(q.locationId))}
             onAdd={(kind, name) => {
               const id = edit.add(floor.locationId, kind, name);
               setBlocked("");

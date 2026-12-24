@@ -1,5 +1,11 @@
 import { useState } from "react";
-import { FURNITURE, FURNITURE_COLORS, HOUSE, ROOM_MIN } from "@/core/layout";
+import {
+  FURNITURE,
+  FURNITURE_COLORS,
+  HOUSE,
+  nextName,
+  ROOM_MIN,
+} from "@/core/layout";
 import type { FurnitureColor, FurnitureKind, Placement } from "@/core/types";
 
 const button =
@@ -85,12 +91,13 @@ export function RoomSize({
   );
 }
 
-/** 고른 가구의 회전·크기·색·삭제 */
+/** 고른 가구의 회전·크기·칸·색·삭제 */
 export function FurnitureEditor({
   name,
   p,
   floor,
   onResize,
+  onSlots,
   onColor,
   onRotate,
   onRemove,
@@ -101,11 +108,12 @@ export function FurnitureEditor({
   p: Placement;
   floor: Placement;
   onResize: (w: number, h: number) => void;
+  onSlots: (count: number) => void;
   onColor: (color: FurnitureColor) => void;
   onRotate: () => void;
   onRemove: () => void;
   canRemove: boolean; // 재고가 있으면 false
-  slotCount: number; // 함께 지워질 칸 수
+  slotCount: number;
 }) {
   const color = p.color ?? "white";
   return (
@@ -147,6 +155,21 @@ export function FurnitureEditor({
         </button>
       </div>
       <SizeButtons size={p} min={1} max={floor} onResize={onResize} />
+      <div role="group" aria-label="나누기" className="flex items-center gap-1">
+        <span className="text-sm">나누기</span>
+        {[2, 3].map((n) => (
+          <button
+            key={n}
+            type="button"
+            aria-pressed={n === slotCount}
+            className={`${button} ${n === slotCount ? "bg-primary text-on-primary" : ""}`}
+            onClick={() => onSlots(n)}
+          >
+            {n === slotCount && "✓ "}
+            {n}단
+          </button>
+        ))}
+      </div>
       <div role="group" aria-label="색" className="flex flex-col gap-1">
         <span className="text-sm">색: {FURNITURE_COLORS[color]}</span>
         <div className="flex flex-wrap gap-2">
@@ -179,19 +202,21 @@ export function FurnitureEditor({
 
 /** 종류를 고르고 이름을 정해 가구를 놓는다 */
 export function AddFurniture({
+  names,
   onAdd,
 }: {
+  names: string[]; // 이 방에 있는 가구 이름
   onAdd: (kind: FurnitureKind, name: string) => boolean; // 빈 자리가 없으면 false
 }) {
   const [open, setOpen] = useState(false);
   const [kind, setKind] = useState<FurnitureKind>("drawer");
-  const [name, setName] = useState(FURNITURE.drawer.name);
+  const [name, setName] = useState("");
   const [error, setError] = useState("");
 
   function reset(isOpen: boolean) {
     setOpen(isOpen);
     setKind("drawer");
-    setName(FURNITURE.drawer.name);
+    setName(nextName(names, "drawer"));
     setError("");
   }
 
@@ -231,8 +256,8 @@ export function AddFurniture({
             onChange={(e) => {
               const next = e.target.value as FurnitureKind;
               // 이름을 직접 고치지 않았으면 종류를 따라 바꾼다
-              if (!name.trim() || name === FURNITURE[kind].name)
-                setName(FURNITURE[next].name);
+              if (!name.trim() || name === nextName(names, kind))
+                setName(nextName(names, next));
               setKind(next);
             }}
           >

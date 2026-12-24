@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { addFurniture } from "@/core/layout";
+import { addFurniture, setSlotCount } from "@/core/layout";
 import { removeLocation } from "@/core/location";
 import type { FurnitureKind, Location, Placement } from "@/core/types";
 import { useInventory } from "@/hooks/useInventory";
@@ -13,8 +13,9 @@ export interface Edit {
   remove: (id: string) => void;
   /** 재고가 있으면 지울 수 없다 */
   canRemove: (id: string) => boolean;
-  /** 함께 지워질 칸 수 */
   slotCount: (id: string) => number;
+  /** 가구를 n단으로 나눈다. 없앨 칸에 재고가 있으면 false */
+  setSlots: (id: string, count: number) => boolean;
 }
 
 /** 꾸미기 (007): 시작할 때의 위치·배치를 복사해 고치고, 완료할 때 한 번에 저장한다 */
@@ -37,19 +38,19 @@ export function useDecorate() {
         ),
       }),
     add(roomId, kind, name) {
-      const added = addFurniture(
+      const result = addFurniture(
         draft.locations,
         draft.layout,
         roomId,
         kind,
         name,
       );
-      if (!added) return null;
+      if (!result) return null;
       setDraft({
-        locations: [...draft.locations, added.location],
-        layout: [...draft.layout, added.placement],
+        locations: [...draft.locations, ...result.added],
+        layout: [...draft.layout, result.placement],
       });
-      return added.location.id;
+      return result.placement.locationId;
     },
     remove(id) {
       const left = removeLocation(draft.locations, items, id);
@@ -61,6 +62,11 @@ export function useDecorate() {
     },
     canRemove: (id) => removeLocation(draft.locations, items, id) !== null,
     slotCount: (id) => draft.locations.filter((l) => l.parentId === id).length,
+    setSlots(id, count) {
+      const next = setSlotCount(draft.locations, items, id, count);
+      if (next) setDraft({ ...draft, locations: next });
+      return next !== null;
+    },
   };
 
   return {

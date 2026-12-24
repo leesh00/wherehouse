@@ -43,6 +43,7 @@ describe("buildBackup / parseBackup", () => {
     ];
     const backup = buildBackup(locations, items, layout);
     expect(parseBackup(json(backup))).toEqual({
+      version: 3,
       locations,
       items,
       layout,

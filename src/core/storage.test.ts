@@ -267,6 +267,40 @@ describe("IndexedDB 저장소 어댑터", () => {
       expect(await createIdbAdapter(name).getLayout()).toEqual([placement]);
     });
 
+    it("버전 4 DB를 열면 이름·칸을 새 규칙으로 바꾸고 배치·재고는 그대로 둔다", async () => {
+      const name = `test-${n++}`;
+      const desk = { ...placement, locationId: "f", kind: "desk" };
+      const v4 = await openDB(name, 4, {
+        upgrade(db) {
+          const base = { parentId: null, depth: 0, order: 0 };
+          const store = db.createObjectStore("locations", { keyPath: "id" });
+          store.put({ ...base, id: "a", name: "방" });
+          store.put({
+            id: "f",
+            name: "2번 작업대",
+            parentId: "a",
+            depth: 1,
+            order: 0,
+          });
+          db.createObjectStore("items", { keyPath: "id" }).put({
+            ...input,
+            id: "old",
+            locationId: "f",
+          });
+          db.createObjectStore("settings");
+          db.createObjectStore("layout", { keyPath: "locationId" }).put(desk);
+        },
+      });
+      v4.close();
+
+      const db = createIdbAdapter(name);
+      const names = (await db.getLocations()).map((l) => l.name).sort();
+      expect(names).toEqual(["1", "2", "방", "작업대2"]);
+      expect(await db.getLayout()).toEqual([desk]);
+      expect((await db.getItems())[0].locationId).toBe("f");
+      expect(await createIdbAdapter(name).getLocations()).toHaveLength(4);
+    });
+
     it("버전 2 DB를 열면 기존 데이터·설정을 두고 배치 저장소만 추가한다", async () => {
       const name = `test-${n++}`;
       const v2 = await openDB(name, 2, {
