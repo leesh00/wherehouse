@@ -52,7 +52,7 @@ function SizeButtons({
   );
 
   return (
-    <div className="flex flex-wrap justify-between gap-2">
+    <div className="flex flex-col gap-2">
       {stepper("가로", w, max.w, (n) => onResize(n, h))}
       {stepper("세로", h, max.h, (n) => onResize(w, n))}
     </div>
@@ -112,8 +112,26 @@ export function FurnitureEditor({
     >
       <div className="flex items-center gap-2">
         <h2 className="min-w-0 flex-1 truncate font-semibold">{name}</h2>
-        <button type="button" className={button} onClick={onRotate}>
-          회전
+        <button
+          type="button"
+          aria-label="회전"
+          title="회전"
+          className={`${button} flex w-11 items-center justify-center`}
+          onClick={onRotate}
+        >
+          <svg
+            aria-hidden
+            viewBox="0 0 24 24"
+            className="size-5 shrink-0"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M20 12a8 8 0 1 1-2.34-5.66L20 8.5" />
+            <path d="M20 3.5v5h-5" />
+          </svg>
         </button>
         <button
           type="button"

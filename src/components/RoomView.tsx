@@ -483,7 +483,7 @@ function RoomPicture({
               )}
               {/* 고르거나 초점이 오면 뒤에 굵은 선으로 한 번 더 그린다. 안쪽은 위 그림에 덮여 바깥 테두리만 굵어 보인다 */}
               <g
-                strokeWidth={8 * px}
+                strokeWidth={5 * px}
                 className={
                   edit && p.locationId === selectedId
                     ? ""
