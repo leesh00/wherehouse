@@ -1,8 +1,9 @@
 import Link from "next/link";
 import FurnitureSheet from "@/components/FurnitureSheet";
+import { getExpiryWarning } from "@/core/expiry";
 import { sortBackToFront, project } from "@/core/iso";
 import { FURNITURE } from "@/core/layout";
-import { getRootId } from "@/core/location";
+import { getItemsInLocation, getRootId } from "@/core/location";
 import type { SortKey } from "@/core/sort";
 import type { FurnitureKind, Item, Location, Placement } from "@/core/types";
 
@@ -192,6 +193,7 @@ export default function RoomView({
       </p>
     );
 
+  const today = new Date().toLocaleDateString("sv-SE"); // 로컬 YYYY-MM-DD
   const floor = layout.find((p) => p.locationId === current.id);
   const furniture = sortBackToFront(
     layout.filter((p) => byId.get(p.locationId)?.parentId === current.id),
@@ -226,6 +228,9 @@ export default function RoomView({
           floor={floor}
           furniture={furniture}
           nameOf={(id) => byId.get(id)?.name ?? ""}
+          warningOf={(id) =>
+            getExpiryWarning(getItemsInLocation(items, locations, id), today)
+          }
         />
       )}
       {furniture.length === 0 && (
@@ -260,11 +265,13 @@ function RoomPicture({
   floor,
   furniture,
   nameOf,
+  warningOf,
 }: {
   name: string;
   floor: Placement;
   furniture: Placement[];
   nameOf: (id: string) => string;
+  warningOf: (id: string) => ReturnType<typeof getExpiryWarning>;
 }) {
   const { w, h } = floor;
   const [right] = project(w, 0);
@@ -275,8 +282,16 @@ function RoomPicture({
   // 375px 화면(그림 폭 343px) 기준 1px이 몇 칸인지. 방 크기와 상관없이 글자 12px, 터치 44px을 지킨다
   const px = width / 343;
 
-  // 이름은 가구 윗면에 쓴다. 앞쪽 가구부터 자리를 잡고, 겹치면 뒤쪽 이름을 한 줄씩 위로 올린다
-  const labels: { id: string; text: string; x: number; y: number }[] = [];
+  // 이름은 가구 윗면에, 유통기한 경고는 그 아랫줄에 쓴다. 앞쪽 가구부터 자리를 잡고, 겹치면 뒤쪽 이름을 한 줄씩 위로 올린다
+  const labels: {
+    id: string;
+    text: string;
+    warning: ReturnType<typeof warningOf>;
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+  }[] = [];
   for (const p of [...furniture].reverse()) {
     const full = nameOf(p.locationId);
     const text = full.length > 8 ? `${full.slice(0, 7)}…` : full;
@@ -285,12 +300,16 @@ function RoomPicture({
       p.y + p.h / 2,
       FURNITURE[p.kind ?? "etc"].z,
     );
+    const warning = warningOf(p.locationId);
+    const w = Math.max(text.length, (warning?.text.length ?? -2) + 2) * 12 * px;
+    const h = (warning ? 30 : 15) * px;
     let y = top;
     const hits = (l: (typeof labels)[number]) =>
-      Math.abs(l.y - y) < 15 * px &&
-      Math.abs(l.x - x) < (l.text.length + text.length) * 6 * px + 4 * px;
+      y < l.y + l.h &&
+      l.y < y + h &&
+      Math.abs(l.x - x) < (l.w + w) / 2 + 4 * px;
     while (labels.some(hits)) y -= 5 * px;
-    labels.push({ id: p.locationId, text, x, y });
+    labels.push({ id: p.locationId, text, warning, x, y, w, h });
   }
 
   return (
@@ -340,7 +359,9 @@ function RoomPicture({
             key={p.locationId}
             href={`/?open=${p.locationId}`}
             scroll={false}
-            aria-label={nameOf(p.locationId)}
+            aria-label={[nameOf(p.locationId), warningOf(p.locationId)?.text]
+              .filter(Boolean)
+              .join(", 유통기한 ")}
           >
             {/* 큰 방에서 작은 가구도 44px로 눌리게 하는 투명한 영역 */}
             {project(p.w, 0)[0] - project(0, p.h)[0] < min && (
@@ -372,6 +393,17 @@ function RoomPicture({
         {labels.map((l) => (
           <text key={l.id} x={l.x} y={l.y + 4 * px}>
             {l.text}
+            {l.warning && (
+              <tspan
+                x={l.x}
+                dy={15 * px}
+                fill={
+                  l.warning.kind === "expired" ? "var(--danger)" : "var(--warn)"
+                }
+              >
+                ⚠ {l.warning.text}
+              </tspan>
+            )}
           </text>
         ))}
       </g>

@@ -1,3 +1,5 @@
+import type { Item } from "./types";
+
 export const EXPIRY_SOON_DAYS = 7;
 
 export type ExpiryLabel = {
@@ -30,5 +32,22 @@ export function getExpiryLabel(
   return {
     kind: "later",
     text: y === today.slice(0, 4) ? `~${md}` : `~${y}/${md}`,
+  };
+}
+
+/** 경고할 재고 수 문구: "지남 1 · 임박 2". 임박은 오늘~D-7. 경고할 것이 없으면 null */
+export function getExpiryWarning(
+  items: Pick<Item, "expiresAt">[],
+  today: string,
+): { kind: "expired" | "soon"; text: string } | null {
+  const kinds = items.map((i) => getExpiryLabel(i.expiresAt, today)?.kind);
+  const expired = kinds.filter((k) => k === "expired").length;
+  const soon = kinds.filter((k) => k === "today" || k === "soon").length;
+  if (!expired && !soon) return null;
+  return {
+    kind: expired ? "expired" : "soon",
+    text: [expired && `지남 ${expired}`, soon && `임박 ${soon}`]
+      .filter(Boolean)
+      .join(" · "),
   };
 }
