@@ -282,16 +282,14 @@ function RoomPicture({
   // 375px 화면(그림 폭 343px) 기준 1px이 몇 칸인지. 방 크기와 상관없이 글자 12px, 터치 44px을 지킨다
   const px = width / 343;
 
-  // 이름은 가구 윗면에, 유통기한이 지난 재고 수는 그 아랫줄에 쓴다. 앞쪽 가구부터 자리를 잡고, 겹치면 뒤쪽 이름을 한 줄씩 위로 올린다
+  // 이름은 가구 윗면에 쓴다. 앞쪽 가구부터 자리를 잡고, 겹치면 뒤쪽 이름을 한 줄씩 위로 올린다
   const labels: {
     id: string;
     text: string;
-    soon: boolean;
-    warning: string | null;
+    alert: boolean; // 유통기한이 지났거나 임박한 재고가 있음
     x: number;
     y: number;
     w: number;
-    h: number;
   }[] = [];
   for (const p of [...furniture].reverse()) {
     const full = nameOf(p.locationId);
@@ -302,25 +300,15 @@ function RoomPicture({
       FURNITURE[p.kind ?? "etc"].z,
     );
     const { expired, soon } = expiryOf(p.locationId);
-    const warning = expired ? `⚠ 지남 ${expired}` : null;
-    const w = Math.max(text.length, warning?.length ?? 0) * 12 * px;
-    const h = (warning ? 30 : 15) * px;
+    // ponytail: 글자 폭 어림(한글 12px, 그 외 6px). 뱃지가 어긋나 보이면 getComputedTextLength로 잰다
+    const w =
+      [...text].reduce((sum, c) => sum + (/[가-힣]/.test(c) ? 12 : 6), 0) * px;
     let y = top;
     const hits = (l: (typeof labels)[number]) =>
-      y < l.y + l.h &&
-      l.y < y + h &&
-      Math.abs(l.x - x) < (l.w + w) / 2 + 4 * px;
+      Math.abs(l.y - y) < 15 * px &&
+      Math.abs(l.x - x) < (l.w + w) / 2 + 14 * px; // 뱃지 자리까지
     while (labels.some(hits)) y -= 5 * px;
-    labels.push({
-      id: p.locationId,
-      text,
-      soon: soon > 0,
-      warning,
-      x,
-      y,
-      w,
-      h,
-    });
+    labels.push({ id: p.locationId, text, alert: expired + soon > 0, x, y, w });
   }
 
   return (
@@ -409,24 +397,32 @@ function RoomPicture({
         {labels.map((l) => (
           <text key={l.id} x={l.x} y={l.y + 4 * px}>
             {l.text}
-            {/* 임박한 재고가 있으면 이름 끝 오른쪽 위에 작은 ! */}
-            {l.soon && (
-              <tspan
-                dx={2.5 * px}
-                dy={-5 * px}
-                fill="var(--danger)"
-                fontWeight={800}
-              >
-                !
-              </tspan>
-            )}
-            {l.warning && (
-              <tspan x={l.x} dy={(l.soon ? 20 : 15) * px} fill="var(--danger)">
-                {l.warning}
-              </tspan>
-            )}
           </text>
         ))}
+      </g>
+      {/* 유통기한이 지났거나 임박한 재고가 있으면 이름 끝 오른쪽 위에 ! 뱃지 */}
+      <g aria-hidden pointerEvents="none" stroke="none">
+        {labels
+          .filter((l) => l.alert)
+          .map((l) => {
+            const cx = l.x + l.w / 2 + 6 * px;
+            const cy = l.y - 6 * px;
+            return (
+              <g key={l.id}>
+                <circle cx={cx} cy={cy} r={6.5 * px} fill="var(--badge)" />
+                <text
+                  x={cx}
+                  y={cy + 3.5 * px}
+                  fill="#fff"
+                  fontSize={10 * px}
+                  fontWeight={800}
+                  textAnchor="middle"
+                >
+                  !
+                </text>
+              </g>
+            );
+          })}
       </g>
     </svg>
   );

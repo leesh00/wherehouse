@@ -21,6 +21,7 @@
   --danger: light-dark(#b91c1c, #f87171);
   --danger-soft: light-dark(#fee2e2, #450a0a);
   --danger-strong: light-dark(#991b1b, #fca5a5);
+  --badge: #dc2626; /* 흰 글자를 얹는 알림 뱃지. 두 모드 공통 */
   --warn: light-dark(#78350f, #fde68a);
   --warn-soft: light-dark(#fef3c7, #451a03);
   --warn-line: light-dark(#fbbf24, #b45309);
