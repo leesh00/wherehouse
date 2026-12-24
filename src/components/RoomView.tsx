@@ -286,6 +286,7 @@ function RoomPicture({
   const labels: {
     id: string;
     text: string;
+    soon: boolean;
     warning: string | null;
     x: number;
     y: number;
@@ -300,7 +301,7 @@ function RoomPicture({
       p.y + p.h / 2,
       FURNITURE[p.kind ?? "etc"].z,
     );
-    const { expired } = expiryOf(p.locationId);
+    const { expired, soon } = expiryOf(p.locationId);
     const warning = expired ? `⚠ 지남 ${expired}` : null;
     const w = Math.max(text.length, warning?.length ?? 0) * 12 * px;
     const h = (warning ? 30 : 15) * px;
@@ -310,7 +311,16 @@ function RoomPicture({
       l.y < y + h &&
       Math.abs(l.x - x) < (l.w + w) / 2 + 4 * px;
     while (labels.some(hits)) y -= 5 * px;
-    labels.push({ id: p.locationId, text, warning, x, y, w, h });
+    labels.push({
+      id: p.locationId,
+      text,
+      soon: soon > 0,
+      warning,
+      x,
+      y,
+      w,
+      h,
+    });
   }
 
   return (
@@ -318,7 +328,7 @@ function RoomPicture({
       role="group"
       aria-label={`${name} 그림`}
       viewBox={`${left - PAD} ${-WALL - PAD} ${width} ${height}`}
-      className="max-h-[75dvh] w-full overflow-visible p-4"
+      className="max-h-[75dvh] w-full p-4"
       stroke="var(--ink)"
       strokeWidth={LINE}
       strokeLinejoin="round"
@@ -399,48 +409,24 @@ function RoomPicture({
         {labels.map((l) => (
           <text key={l.id} x={l.x} y={l.y + 4 * px}>
             {l.text}
+            {/* 임박한 재고가 있으면 이름 끝 오른쪽 위에 작은 ! */}
+            {l.soon && (
+              <tspan
+                dx={2.5 * px}
+                dy={-5 * px}
+                fill="var(--danger)"
+                fontWeight={800}
+              >
+                !
+              </tspan>
+            )}
             {l.warning && (
-              <tspan x={l.x} dy={15 * px} fill="var(--danger)">
+              <tspan x={l.x} dy={(l.soon ? 20 : 15) * px} fill="var(--danger)">
                 {l.warning}
               </tspan>
             )}
           </text>
         ))}
-      </g>
-      {/* 임박한 재고가 있으면 가구 윗면 오른쪽 모서리에 작은 ! */}
-      <g aria-hidden pointerEvents="none">
-        {furniture
-          .filter((p) => expiryOf(p.locationId).soon)
-          .map((p) => {
-            const [x, y] = project(
-              p.x + p.w,
-              p.y,
-              FURNITURE[p.kind ?? "etc"].z,
-            );
-            return (
-              <g key={p.locationId}>
-                <circle
-                  cx={x}
-                  cy={y}
-                  r={8 * px}
-                  fill="var(--warn-soft)"
-                  stroke="var(--warn)"
-                  strokeWidth={1.5 * px}
-                />
-                <text
-                  x={x}
-                  y={y + 4 * px}
-                  fill="var(--warn)"
-                  stroke="none"
-                  fontSize={12 * px}
-                  fontWeight={700}
-                  textAnchor="middle"
-                >
-                  !
-                </text>
-              </g>
-            );
-          })}
       </g>
     </svg>
   );
