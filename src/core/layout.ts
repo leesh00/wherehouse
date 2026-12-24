@@ -49,6 +49,17 @@ export const moveWithin = <T extends Rect>(
   y: Math.max(0, Math.min(y, area.h - r.h)),
 });
 
+/** 방 크기를 바꾼다. 줄여서 가구가 방 밖으로 나가면 null */
+export function resizeRoom(
+  floor: Placement,
+  furniture: Rect[],
+  { w, h }: Size,
+): Placement | null {
+  if (w < ROOM_MIN || h < ROOM_MIN || w > HOUSE.w || h > HOUSE.h) return null;
+  if (!furniture.every((f) => fitsIn(f, { w, h }))) return null;
+  return moveWithin({ ...floor, w, h }, floor.x, floor.y, HOUSE);
+}
+
 /** 위→아래, 왼쪽→오른쪽으로 훑어 처음 들어가는 빈 자리. 없으면 null */
 export function findFreeSpot(
   taken: Rect[],
@@ -92,9 +103,9 @@ export function addFurniture(
 /**
  * 위치 목록과 배치를 맞춘다.
  * - 없어진 위치, 가구 안 칸(depth 2)의 배치는 버린다
- * - 배치 없는 방은 집 안 빈 자리에 기본 크기(안 되면 최소 크기)로,
+ * - 배치 없는 방은 집 안 빈 자리에 기본 크기로(빈 자리가 없으면 다른 방과 겹쳐서),
  *   배치 없는 가구는 이름으로 종류를 맞춰 자기 방 안 빈 자리에 기본 크기(안 되면 1×1)로 놓는다
- * - 자리가 없으면 놓지 않는다 (ponytail: 집이 꽉 찬 경우. 꾸미기에서 자리를 비우면 다음에 놓인다)
+ * - 방에 자리가 없는 가구는 놓지 않는다 (꾸미기에서 자리를 비우면 놓인다)
  * 바뀐 것이 없으면 받은 배열을 그대로 돌려준다
  */
 export function autoPlace(
@@ -118,11 +129,11 @@ export function autoPlace(
     );
     const kind = guessKind(loc.name);
     const sizes =
-      loc.depth === 0
-        ? [ROOM_SIZE, { w: ROOM_MIN, h: ROOM_MIN }]
-        : [FURNITURE[kind], FURNITURE.etc];
+      loc.depth === 0 ? [ROOM_SIZE] : [FURNITURE[kind], FURNITURE.etc];
     let spot: Rect | null = null;
     for (const s of sizes) if ((spot = findFreeSpot(siblings, s, area))) break;
+    // 방의 집 안 좌표는 화면에 쓰지 않으므로(008) 다른 방과 겹쳐도 된다
+    if (loc.depth === 0) spot ??= { x: 0, y: 0, ...ROOM_SIZE };
     if (!spot) continue;
     result.push(
       loc.depth === 0

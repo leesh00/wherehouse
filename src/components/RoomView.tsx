@@ -2,11 +2,15 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { AddFurniture, FurnitureEditor } from "@/components/DecoratePanel";
+import {
+  AddFurniture,
+  FurnitureEditor,
+  RoomSize,
+} from "@/components/DecoratePanel";
 import FurnitureSheet from "@/components/FurnitureSheet";
 import { countExpiry } from "@/core/expiry";
 import { project, sortBackToFront, unproject } from "@/core/iso";
-import { FURNITURE, moveWithin, overlaps } from "@/core/layout";
+import { FURNITURE, moveWithin, overlaps, resizeRoom } from "@/core/layout";
 import { getItemsInLocation, getRootId } from "@/core/location";
 import type { SortKey } from "@/core/sort";
 import type { FurnitureKind, Item, Location, Placement } from "@/core/types";
@@ -15,6 +19,7 @@ import type { Edit } from "@/hooks/useDecorate";
 const WALL = 4.6; // 벽 높이 (칸)
 const PAD = 0.15;
 const LINE = 0.05;
+const OVERLAP = "다른 가구와 겹쳐서 놓을 수 없습니다.";
 // 브라우저 기본 초점 테두리는 viewBox 배율만큼 커져 그림을 덮으므로, 외곽선을 굵게 해서 표시한다
 const FOCUS = "outline-none focus-visible:[stroke-width:0.14]";
 
@@ -306,7 +311,7 @@ function RoomPicture({
     from: [number, number];
     to: Placement;
   } | null>(null);
-  const [blocked, setBlocked] = useState(false); // 겹쳐서 옮기거나 늘리지 못함
+  const [blocked, setBlocked] = useState(""); // 방금 바꾸지 못한 이유
   const isFree = (p: Placement) =>
     !placed.some((o) => o.locationId !== p.locationId && overlaps(o, p));
   const dragBlocked = drag !== null && !isFree(drag.to);
@@ -317,7 +322,7 @@ function RoomPicture({
   /** 겹치면 바꾸지 않는다 (끌어 놓은 가구는 제자리로 돌아간다) */
   function change(to: Placement) {
     const free = isFree(to);
-    setBlocked(!free);
+    setBlocked(free ? "" : OVERLAP);
     if (free) edit?.change(to);
   }
 
@@ -341,7 +346,8 @@ function RoomPicture({
   const width = right - left + PAD * 2;
   const height = bottom + WALL + PAD * 2;
   // 375px 화면(그림 폭 343px) 기준 1px이 몇 칸인지. 방 크기와 상관없이 글자 12px, 터치 44px을 지킨다
-  const px = width / 343;
+  // 꾸미기 중에는 그림 영역이 343×360으로 고정이라(버튼이 움직이지 않게) 높이에 맞춰 줄어들 수 있다
+  const px = edit ? Math.max(width / 343, height / 360) : width / 343;
 
   // 이름은 가구 윗면에 쓴다. 앞쪽 가구부터 자리를 잡고, 겹치면 뒤쪽 이름을 한 줄씩 위로 올린다
   const labels: {
@@ -378,7 +384,7 @@ function RoomPicture({
         role="group"
         aria-label={`${name} 그림`}
         viewBox={`${left - PAD} ${-WALL - PAD} ${width} ${height}`}
-        className={`max-h-[75dvh] w-full p-4 ${edit ? "touch-none select-none" : ""}`}
+        className={`max-h-[75dvh] w-full p-4 ${edit ? "aspect-[375/392] touch-none select-none" : ""}`}
         // 끄는 동안 가구의 앞뒤 순서가 바뀌면 DOM이 옮겨지므로, 포인터는 움직이지 않는 svg가 잡는다
         onPointerMove={(e) => {
           const scale = e.currentTarget.getScreenCTM()?.a;
@@ -490,7 +496,7 @@ function RoomPicture({
                   e.currentTarget.ownerSVGElement?.setPointerCapture(
                     e.pointerId,
                   );
-                  setBlocked(false);
+                  setBlocked("");
                   setSelectedId(p.locationId);
                   setDrag({ start: p, from: [e.clientX, e.clientY], to: p });
                 }}
@@ -563,7 +569,7 @@ function RoomPicture({
         <>
           <p role="status" className="px-4 pb-4 text-center text-sm text-muted">
             {blocked || dragBlocked
-              ? "⚠ 다른 가구와 겹쳐서 놓을 수 없습니다."
+              ? `⚠ ${dragBlocked ? OVERLAP : blocked}`
               : placed.length === 0
                 ? "가구를 추가하세요."
                 : "가구를 끌어서 옮기고, 눌러서 크기를 바꾸세요."}
@@ -585,7 +591,7 @@ function RoomPicture({
                 )
               }
               onRemove={() => {
-                setBlocked(false);
+                setBlocked("");
                 edit.remove(selected.locationId);
               }}
               removeBlockedBy={edit.removeBlockedBy(selected.locationId)}
@@ -594,9 +600,22 @@ function RoomPicture({
           <AddFurniture
             onAdd={(kind, name) => {
               const id = edit.add(floor.locationId, kind, name);
-              setBlocked(false);
+              setBlocked("");
               if (id) setSelectedId(id);
               return id !== null;
+            }}
+          />
+          <RoomSize
+            name={name}
+            floor={floor}
+            onResize={(w, h) => {
+              const resized = resizeRoom(floor, placed, { w, h });
+              setBlocked(
+                resized
+                  ? ""
+                  : "가구가 걸려 줄일 수 없습니다. 먼저 옮겨 주세요.",
+              );
+              if (resized) edit.change(resized);
             }}
           />
         </>

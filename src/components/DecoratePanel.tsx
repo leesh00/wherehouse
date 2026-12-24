@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FURNITURE } from "@/core/layout";
+import { FURNITURE, HOUSE, ROOM_MIN } from "@/core/layout";
 import type { FurnitureKind, Placement } from "@/core/types";
 
 const button =
@@ -7,21 +7,17 @@ const button =
 const field =
   "min-h-11 min-w-0 rounded-lg border border-line-strong px-3 text-base";
 
-/** 고른 가구의 크기 조절과 삭제 */
-export function FurnitureEditor({
-  name,
-  p,
-  floor,
+/** 가로·세로 −/+ 버튼 */
+function SizeButtons({
+  size: { w, h },
+  min,
+  max,
   onResize,
-  onRemove,
-  removeBlockedBy,
 }: {
-  name: string;
-  p: Placement;
-  floor: Placement;
+  size: { w: number; h: number };
+  min: number;
+  max: { w: number; h: number };
   onResize: (w: number, h: number) => void;
-  onRemove: () => void;
-  removeBlockedBy: string;
 }) {
   const stepper = (
     label: string,
@@ -35,7 +31,7 @@ export function FurnitureEditor({
         type="button"
         aria-label={`${label} 줄이기`}
         className={`${button} w-11`}
-        disabled={value <= 1}
+        disabled={value <= min}
         onClick={() => set(value - 1)}
       >
         −
@@ -56,6 +52,56 @@ export function FurnitureEditor({
   );
 
   return (
+    <div className="flex flex-wrap justify-between gap-2">
+      {stepper("가로", w, max.w, (n) => onResize(n, h))}
+      {stepper("세로", h, max.h, (n) => onResize(w, n))}
+    </div>
+  );
+}
+
+/** 방 크기 조절 */
+export function RoomSize({
+  name,
+  floor,
+  onResize,
+}: {
+  name: string;
+  floor: Placement;
+  onResize: (w: number, h: number) => void;
+}) {
+  return (
+    <section
+      aria-label="방 크기"
+      className="mx-4 mb-4 flex flex-col gap-3 rounded-lg border border-line-strong p-3"
+    >
+      <h2 className="truncate font-semibold">{name} 크기</h2>
+      <SizeButtons
+        size={floor}
+        min={ROOM_MIN}
+        max={HOUSE}
+        onResize={onResize}
+      />
+    </section>
+  );
+}
+
+/** 고른 가구의 크기 조절과 삭제 */
+export function FurnitureEditor({
+  name,
+  p,
+  floor,
+  onResize,
+  onRemove,
+  removeBlockedBy,
+}: {
+  name: string;
+  p: Placement;
+  floor: Placement;
+  onResize: (w: number, h: number) => void;
+  onRemove: () => void;
+  removeBlockedBy: string;
+}) {
+  return (
     <section
       aria-label={`${name} 편집`}
       className="mx-4 mb-4 flex flex-col gap-3 rounded-lg border border-line-strong p-3"
@@ -72,10 +118,7 @@ export function FurnitureEditor({
           삭제
         </button>
       </div>
-      <div className="flex flex-wrap justify-between gap-2">
-        {stepper("가로", p.w, floor.w, (w) => onResize(w, p.h))}
-        {stepper("세로", p.h, floor.h, (h) => onResize(p.w, h))}
-      </div>
+      <SizeButtons size={p} min={1} max={floor} onResize={onResize} />
       {removeBlockedBy && (
         <p id="remove-blocked" className="text-sm text-muted">
           {removeBlockedBy}가 있어 삭제할 수 없습니다.

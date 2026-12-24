@@ -6,7 +6,7 @@ import { useInventory } from "@/hooks/useInventory";
 
 /** 꾸미기 중 화면에서 쓰는 동작. 모두 [완료] 전에는 화면에만 반영된다 */
 export interface Edit {
-  /** 옮기거나 크기를 바꾼 가구 */
+  /** 옮기거나 크기를 바꾼 가구, 또는 크기를 바꾼 방 */
   change: (p: Placement) => void;
   /** 새 가구의 위치 id. 빈 자리가 없으면 null */
   add: (roomId: string, kind: FurnitureKind, name: string) => string | null;

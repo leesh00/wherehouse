@@ -8,6 +8,7 @@ import {
   HOUSE,
   moveWithin,
   overlaps,
+  resizeRoom,
 } from "./layout";
 import { DEFAULT_LOCATIONS } from "./location";
 import type { Location, Placement } from "./types";
@@ -114,17 +115,12 @@ describe("autoPlace", () => {
     ).toEqual([keep, furniture]);
   });
 
-  it("기본 크기 자리가 없으면 최소 크기(2×2), 그것도 없으면 놓지 않는다", () => {
-    const full: Placement = { locationId: "big", x: 0, y: 0, w: 24, h: 14 };
-    const locations = [room("big"), room("b", 1), room("c", 2)];
-    const r = autoPlace(locations, [full]);
-    expect(r.slice(1)).toEqual([
-      { locationId: "b", x: 0, y: 14, w: 2, h: 2 },
-      { locationId: "c", x: 2, y: 14, w: 2, h: 2 },
+  it("집에 빈 자리가 없어도 새 방은 기본 크기로 놓는다", () => {
+    const full: Placement = { locationId: "big", x: 0, y: 0, w: 24, h: 16 };
+    expect(autoPlace([room("big"), room("b", 1)], [full])).toEqual([
+      full,
+      { locationId: "b", x: 0, y: 0, w: 6, h: 5 },
     ]);
-
-    const packed: Placement = { ...full, h: 16 };
-    expect(autoPlace(locations, [packed])).toEqual([packed]);
   });
 
   it("바뀐 게 없으면 같은 배열을 돌려준다", () => {
@@ -173,5 +169,28 @@ describe("addFurniture", () => {
     expect(
       addFurniture(locations, [floor, { ...b, w: 3 }], "a", "etc", "상자"),
     ).toBeNull();
+  });
+});
+
+describe("resizeRoom", () => {
+  const floor = { locationId: "a", x: 20, y: 0, w: 4, h: 4 };
+  const desk = { x: 0, y: 1, w: 3, h: 2 };
+
+  it("크기를 바꾸고, 집 밖으로 나가면 좌표를 안으로 민다", () => {
+    expect(resizeRoom(floor, [desk], { w: 3, h: 3 })).toMatchObject({
+      x: 20,
+      w: 3,
+      h: 3,
+    });
+    expect(resizeRoom(floor, [desk], { w: 6, h: 4 })).toMatchObject({
+      x: 18,
+      w: 6,
+    });
+  });
+
+  it("가구가 방 밖으로 나가거나 최소·최대 크기를 벗어나면 null", () => {
+    expect(resizeRoom(floor, [desk], { w: 2, h: 4 })).toBeNull();
+    expect(resizeRoom(floor, [], { w: 1, h: 4 })).toBeNull();
+    expect(resizeRoom(floor, [], { w: 25, h: 4 })).toBeNull();
   });
 });
