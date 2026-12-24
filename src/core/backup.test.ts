@@ -30,7 +30,15 @@ describe("buildBackup / parseBackup", () => {
   it("내보낸 파일을 그대로 다시 읽을 수 있다", () => {
     const layout: Placement[] = [
       { locationId: "room", x: 0, y: 0, w: 6, h: 5 },
-      { locationId: "drawer", x: 1, y: 0, w: 2, h: 1, kind: "drawer" },
+      {
+        locationId: "drawer",
+        x: 1,
+        y: 0,
+        w: 2,
+        h: 1,
+        kind: "drawer",
+        front: "right",
+      },
     ];
     const backup = buildBackup(locations, items, layout);
     expect(parseBackup(json(backup))).toEqual({

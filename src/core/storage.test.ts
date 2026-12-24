@@ -96,7 +96,10 @@ describe("IndexedDB 저장소 어댑터", () => {
       { ...shelf, name: "찬장" },
       { id: "room", name: "안방", parentId: null, depth: 0, order: 0 },
     ]);
-    await db.deleteLocation("bathroom");
+    await db.setLayout(
+      [],
+      (await db.getLocations()).filter((l) => l.id !== "bathroom"),
+    );
 
     const names = (await createIdbAdapter(name).getLocations())
       .map((l) => l.name)

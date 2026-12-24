@@ -9,6 +9,7 @@ import {
   moveWithin,
   overlaps,
   resizeRoom,
+  rotate,
 } from "./layout";
 import { DEFAULT_LOCATIONS } from "./location";
 import type { Location, Placement } from "./types";
@@ -192,5 +193,26 @@ describe("resizeRoom", () => {
     expect(resizeRoom(floor, [desk], { w: 2, h: 4 })).toBeNull();
     expect(resizeRoom(floor, [], { w: 1, h: 4 })).toBeNull();
     expect(resizeRoom(floor, [], { w: 25, h: 4 })).toBeNull();
+  });
+});
+
+describe("rotate", () => {
+  const area = { w: 4, h: 5 };
+
+  it("가로·세로와 앞면 방향을 바꾸고, 벽에 닿으면 안으로 민다", () => {
+    const shelf: Placement = { locationId: "a", x: 0, y: 4, w: 2, h: 1 };
+    const turned = rotate(shelf, area);
+    expect(turned).toEqual({ ...shelf, y: 3, w: 1, h: 2, front: "right" });
+    expect(turned && rotate(turned, area)).toMatchObject({
+      w: 2,
+      h: 1,
+      front: "left",
+    });
+  });
+
+  it("정사각형도 앞면이 바뀌고, 방이 좁으면 null", () => {
+    const fridge: Placement = { locationId: "a", x: 0, y: 0, w: 2, h: 2 };
+    expect(rotate(fridge, area)?.front).toBe("right");
+    expect(rotate({ ...fridge, w: 1, h: 5 }, area)).toBeNull();
   });
 });

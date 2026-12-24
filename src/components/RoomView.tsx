@@ -10,7 +10,14 @@ import {
 import FurnitureSheet from "@/components/FurnitureSheet";
 import { countExpiry } from "@/core/expiry";
 import { project, sortBackToFront, unproject } from "@/core/iso";
-import { FURNITURE, moveWithin, overlaps, resizeRoom } from "@/core/layout";
+import {
+  FURNITURE,
+  frontOf,
+  moveWithin,
+  overlaps,
+  resizeRoom,
+  rotate,
+} from "@/core/layout";
 import { getItemsInLocation, getRootId } from "@/core/location";
 import type { SortKey } from "@/core/sort";
 import type { FurnitureKind, Item, Location, Placement } from "@/core/types";
@@ -20,8 +27,8 @@ const WALL = 4.6; // 벽 높이 (칸)
 const PAD = 0.15;
 const LINE = 0.05;
 const OVERLAP = "다른 가구와 겹쳐서 놓을 수 없습니다.";
-// 브라우저 기본 초점 테두리는 viewBox 배율만큼 커져 그림을 덮으므로, 외곽선을 굵게 해서 표시한다
-const FOCUS = "outline-none focus-visible:[stroke-width:0.14]";
+// 브라우저 기본 초점 테두리는 viewBox 배율만큼 커져 그림을 덮으므로 끄고, 바깥 테두리를 굵게 한다
+const FOCUS = "group outline-none";
 
 type Tone = "wood" | "metal";
 /** 바닥 x·y·w·h에 놓인, 높이 z0~z1인 상자 */
@@ -65,8 +72,8 @@ function Cuboid({ x, y, w, h, z0, z1, tone }: Box & { tone: Tone }) {
   );
 }
 
-/** 상자 앞면 위의 점. u는 화면 왼쪽→오른쪽, v는 아래→위 (0~1). 앞면은 긴 쪽 */
-function frontOf(b: Box, wide: boolean) {
+/** 상자 앞면 위의 점. u는 화면 왼쪽→오른쪽, v는 아래→위 (0~1). wide면 앞면이 왼쪽 아래 */
+function facePoint(b: Box, wide: boolean) {
   return (u: number, v: number) => {
     const z = b.z0 + (b.z1 - b.z0) * v;
     return wide
@@ -77,9 +84,9 @@ function frontOf(b: Box, wide: boolean) {
 
 function Furniture({ p }: { p: Placement }) {
   const kind: FurnitureKind = p.kind ?? "etc";
-  const wide = p.w >= p.h;
+  const wide = frontOf(p) === "left";
   const box: Box = { ...p, z0: 0, z1: FURNITURE[kind].z };
-  const at = frontOf(box, wide);
+  const at = facePoint(box, wide);
   const line = (u1: number, v1: number, u2: number, v2: number) => (
     <polyline fill="none" points={points(at(u1, v1), at(u2, v2))} />
   );
@@ -149,7 +156,7 @@ function Furniture({ p }: { p: Placement }) {
           : { ...box, y: p.y + from, h: to - from, z1: under };
       const len = wide ? p.w : p.h;
       const unit = part(len - Math.min(1, len / 2), len);
-      const f = frontOf(unit, wide);
+      const f = facePoint(unit, wide);
       return (
         <>
           <Cuboid {...part(0, 0.15)} tone="wood" />
@@ -474,6 +481,17 @@ function RoomPicture({
                   stroke="none"
                 />
               )}
+              {/* 고르거나 초점이 오면 뒤에 굵은 선으로 한 번 더 그린다. 안쪽은 위 그림에 덮여 바깥 테두리만 굵어 보인다 */}
+              <g
+                strokeWidth={8 * px}
+                className={
+                  edit && p.locationId === selectedId
+                    ? ""
+                    : "hidden group-focus-visible:inline"
+                }
+              >
+                <Furniture p={p} />
+              </g>
               <Furniture p={p} />
             </>
           );
@@ -484,7 +502,6 @@ function RoomPicture({
                 role="button"
                 tabIndex={0}
                 aria-pressed={p.locationId === selectedId}
-                strokeWidth={p.locationId === selectedId ? 0.14 : undefined}
                 aria-label={`${nameOf(p.locationId)}, 가로 ${p.x + 1}칸 세로 ${p.y + 1}칸. 화살표 키로 옮기기`}
                 className={`cursor-move ${FOCUS}`}
                 opacity={
@@ -583,18 +600,24 @@ function RoomPicture({
               onResize={(w, h) =>
                 change(
                   moveWithin(
-                    { ...selected, w, h },
+                    { ...selected, w, h, front: frontOf(selected) },
                     selected.x,
                     selected.y,
                     floor,
                   ),
                 )
               }
+              onRotate={() => {
+                const turned = rotate(selected, floor);
+                if (turned) change(turned);
+                else setBlocked("방이 좁아 회전할 수 없습니다.");
+              }}
               onRemove={() => {
                 setBlocked("");
                 edit.remove(selected.locationId);
               }}
-              removeBlockedBy={edit.removeBlockedBy(selected.locationId)}
+              canRemove={edit.canRemove(selected.locationId)}
+              slotCount={edit.slotCount(selected.locationId)}
             />
           )}
           <AddFurniture

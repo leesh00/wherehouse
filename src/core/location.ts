@@ -93,31 +93,15 @@ export function moveLocation(
   ];
 }
 
-/** 삭제를 막는 하위 위치·재고 수. 둘 다 0이어야 삭제 가능 */
-export function getDeleteBlockers(
+/** 위치와 그 하위 위치를 뺀 목록. 그 안에 재고가 하나라도 있으면 지울 수 없어 null */
+export function removeLocation(
   locations: Location[],
   items: Item[],
   id: string,
-) {
-  return {
-    children: locations.filter((l) => l.parentId === id).length,
-    items: items.filter((i) => i.locationId === id).length,
-  };
-}
-
-/** 지울 수 없는 이유 "하위 위치 1개, 재고 2개". 지울 수 있으면 빈 문자열 */
-export function getDeleteReason(
-  locations: Location[],
-  items: Item[],
-  id: string,
-): string {
-  const blockers = getDeleteBlockers(locations, items, id);
-  return [
-    blockers.children && `하위 위치 ${blockers.children}개`,
-    blockers.items && `재고 ${blockers.items}개`,
-  ]
-    .filter(Boolean)
-    .join(", ");
+): Location[] | null {
+  const ids = new Set(getDescendantIds(locations, id));
+  if (items.some((i) => ids.has(i.locationId))) return null;
+  return locations.filter((l) => !ids.has(l.id));
 }
 
 /** 위치(하위 포함)의 재고를 등록순으로 */

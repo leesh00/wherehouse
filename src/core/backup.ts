@@ -175,6 +175,9 @@ export function parseBackup(text: string): ParsedBackup {
                 isStr(p.kind) && p.kind in FURNITURE
                   ? (p.kind as FurnitureKind)
                   : "etc",
+              ...((p.front === "left" || p.front === "right") && {
+                front: p.front,
+              }),
             },
       );
     }

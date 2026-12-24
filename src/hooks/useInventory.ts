@@ -4,8 +4,8 @@ import { useEffect } from "react";
 import { create } from "zustand";
 import {
   createLocation,
-  getDeleteBlockers,
   moveLocation as getMovedLocations,
+  removeLocation,
 } from "@/core/location";
 import { autoPlace } from "@/core/layout";
 import { createIdbAdapter, type StorageAdapter } from "@/core/storage";
@@ -115,17 +115,10 @@ export const useInventory = create<InventoryState>()((set, get) => {
       set({ locations: mergeLocations(get().locations, changed) });
     },
     async deleteLocation(id) {
-      // 화면에서 막더라도 저장 직전에 한 번 더 확인 (하위 위치·재고가 고아가 되지 않게)
-      const { children, items } = getDeleteBlockers(
-        get().locations,
-        get().items,
-        id,
-      );
-      if (children || items)
-        throw new Error("하위 위치나 재고가 있는 위치는 삭제할 수 없습니다");
-      await db().deleteLocation(id);
-      set({ locations: get().locations.filter((l) => l.id !== id) });
-      await syncLayout(get().locations);
+      // 화면에서 막더라도 저장 직전에 한 번 더 확인 (재고가 고아가 되지 않게)
+      const left = removeLocation(get().locations, get().items, id);
+      if (!left) throw new Error("등록된 재고가 있어 삭제할 수 없습니다");
+      await get().saveRooms(left, get().layout);
     },
     async importData(locations, items, layout) {
       const placed = autoPlace(locations, layout);

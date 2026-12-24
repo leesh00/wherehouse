@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { addFurniture } from "@/core/layout";
-import { getDeleteReason } from "@/core/location";
+import { removeLocation } from "@/core/location";
 import type { FurnitureKind, Location, Placement } from "@/core/types";
 import { useInventory } from "@/hooks/useInventory";
 
@@ -11,8 +11,10 @@ export interface Edit {
   /** 새 가구의 위치 id. 빈 자리가 없으면 null */
   add: (roomId: string, kind: FurnitureKind, name: string) => string | null;
   remove: (id: string) => void;
-  /** 지울 수 없는 이유. 지울 수 있으면 빈 문자열 */
-  removeBlockedBy: (id: string) => string;
+  /** 재고가 있으면 지울 수 없다 */
+  canRemove: (id: string) => boolean;
+  /** 함께 지워질 칸 수 */
+  slotCount: (id: string) => number;
 }
 
 /** 꾸미기 (007): 시작할 때의 위치·배치를 복사해 고치고, 완료할 때 한 번에 저장한다 */
@@ -50,13 +52,15 @@ export function useDecorate() {
       return added.location.id;
     },
     remove(id) {
-      if (getDeleteReason(draft.locations, items, id)) return;
+      const left = removeLocation(draft.locations, items, id);
+      if (!left) return;
       setDraft({
-        locations: draft.locations.filter((l) => l.id !== id),
+        locations: left,
         layout: draft.layout.filter((p) => p.locationId !== id),
       });
     },
-    removeBlockedBy: (id) => getDeleteReason(draft.locations, items, id),
+    canRemove: (id) => removeLocation(draft.locations, items, id) !== null,
+    slotCount: (id) => draft.locations.filter((l) => l.parentId === id).length,
   };
 
   return {

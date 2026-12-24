@@ -3,9 +3,9 @@ import {
   DEFAULT_LOCATIONS,
   createLocation,
   flattenTree,
-  getDeleteBlockers,
   getRootId,
   moveLocation,
+  removeLocation,
   getDescendantIds,
   getItemsInLocation,
   getLocationPath,
@@ -116,15 +116,13 @@ describe("위치 편집", () => {
     expect(moveLocation(tree, "bathroom", 1)).toEqual([]);
   });
 
-  it("getDeleteBlockers는 직속 하위 위치와 그 위치의 재고 수를 센다", () => {
-    const items = [item("a", "room", "x"), item("b", "slot2", "x")];
-    expect(getDeleteBlockers(tree, items, "room")).toEqual({
-      children: 2,
-      items: 1,
-    });
-    expect(getDeleteBlockers(tree, items, "kitchen")).toEqual({
-      children: 0,
-      items: 0,
-    });
+  it("removeLocation은 재고가 없으면 하위 위치까지 지운다", () => {
+    const left = removeLocation(tree, [item("a", "kitchen", "x")], "room");
+    expect(left?.some((l) => l.id === "kitchen")).toBe(true);
+    expect(left?.some((l) => l.id === "room" || l.id === "slot2")).toBe(false);
+  });
+
+  it("removeLocation은 하위 위치에라도 재고가 있으면 null", () => {
+    expect(removeLocation(tree, [item("b", "slot2", "x")], "room")).toBeNull();
   });
 });

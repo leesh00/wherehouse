@@ -85,21 +85,25 @@ export function RoomSize({
   );
 }
 
-/** 고른 가구의 크기 조절과 삭제 */
+/** 고른 가구의 회전·크기 조절·삭제 */
 export function FurnitureEditor({
   name,
   p,
   floor,
   onResize,
+  onRotate,
   onRemove,
-  removeBlockedBy,
+  canRemove,
+  slotCount,
 }: {
   name: string;
   p: Placement;
   floor: Placement;
   onResize: (w: number, h: number) => void;
+  onRotate: () => void;
   onRemove: () => void;
-  removeBlockedBy: string;
+  canRemove: boolean; // 재고가 있으면 false
+  slotCount: number; // 함께 지워질 칸 수
 }) {
   return (
     <section
@@ -108,20 +112,25 @@ export function FurnitureEditor({
     >
       <div className="flex items-center gap-2">
         <h2 className="min-w-0 flex-1 truncate font-semibold">{name}</h2>
+        <button type="button" className={button} onClick={onRotate}>
+          회전
+        </button>
         <button
           type="button"
           className={`${button} border-danger text-danger`}
-          disabled={!!removeBlockedBy}
-          aria-describedby={removeBlockedBy ? "remove-blocked" : undefined}
+          disabled={!canRemove}
+          aria-describedby="remove-note"
           onClick={onRemove}
         >
           삭제
         </button>
       </div>
       <SizeButtons size={p} min={1} max={floor} onResize={onResize} />
-      {removeBlockedBy && (
-        <p id="remove-blocked" className="text-sm text-muted">
-          {removeBlockedBy}가 있어 삭제할 수 없습니다.
+      {(!canRemove || slotCount > 0) && (
+        <p id="remove-note" className="text-sm text-muted">
+          {canRemove
+            ? `삭제하면 안의 칸 ${slotCount}개도 함께 지워집니다.`
+            : "등록된 재고가 있어 삭제할 수 없습니다."}
         </p>
       )}
     </section>

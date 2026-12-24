@@ -11,7 +11,6 @@ export interface StorageAdapter {
   deleteItem(id: string): Promise<void>;
   /** 추가·수정 모두. 여러 개를 한 트랜잭션으로 (순서 바꾸기는 두 개가 함께 바뀜) */
   putLocations(locations: Location[]): Promise<void>;
-  deleteLocation(id: string): Promise<void>;
   /** 모든 위치·재고·배치를 지우고 주어진 것으로 바꾼다. 한 트랜잭션이라 실패하면 그대로 남는다 */
   replaceAll(
     locations: Location[],
@@ -124,9 +123,6 @@ export function createIdbAdapter(dbName = "wherehouse"): StorageAdapter {
     async putLocations(locations) {
       const tx = (await db).transaction("locations", "readwrite");
       await Promise.all([...locations.map((l) => tx.store.put(l)), tx.done]);
-    },
-    async deleteLocation(id) {
-      await (await db).delete("locations", id);
     },
     async replaceAll(locations, items, layout = []) {
       const tx = (await db).transaction(

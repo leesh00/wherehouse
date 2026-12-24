@@ -5,8 +5,9 @@ import Header from "@/components/Header";
 import {
   MAX_DEPTH,
   flattenTree,
-  getDeleteReason,
+  getDescendantIds,
   moveLocation as getMovedLocations,
+  removeLocation,
 } from "@/core/location";
 import type { Location } from "@/core/types";
 import { useInventory, useLoadInventory } from "@/hooks/useInventory";
@@ -77,7 +78,8 @@ function Editor({ loc, onDone }: { loc: Location; onDone: () => void }) {
   const renameLocation = useInventory((s) => s.renameLocation);
   const addLocation = useInventory((s) => s.addLocation);
   const deleteLocation = useInventory((s) => s.deleteLocation);
-  const reason = getDeleteReason(locations, items, loc.id);
+  const blocked = removeLocation(locations, items, loc.id) === null;
+  const children = getDescendantIds(locations, loc.id).length - 1;
 
   return (
     <div className="flex flex-col gap-3 border-l-4 border-line-strong bg-surface p-3">
@@ -101,12 +103,14 @@ function Editor({ loc, onDone }: { loc: Location; onDone: () => void }) {
       <div className="flex flex-col gap-1">
         <button
           type="button"
-          disabled={!!reason}
-          aria-describedby={reason ? `blocked-${loc.id}` : undefined}
+          disabled={blocked}
+          aria-describedby={blocked ? `blocked-${loc.id}` : undefined}
           className={`${button} border-danger text-danger`}
           onClick={async () => {
             if (
-              !confirm(`'${loc.name}' 위치를 삭제할까요? 되돌릴 수 없습니다.`)
+              !confirm(
+                `'${loc.name}' 위치${children ? `와 하위 위치 ${children}개` : ""}를 삭제할까요? 되돌릴 수 없습니다.`,
+              )
             )
               return;
             try {
@@ -119,9 +123,9 @@ function Editor({ loc, onDone }: { loc: Location; onDone: () => void }) {
         >
           삭제
         </button>
-        {reason && (
+        {blocked && (
           <p id={`blocked-${loc.id}`} className="text-sm text-muted">
-            {reason}가 있어 삭제할 수 없습니다.
+            등록된 재고가 있어 삭제할 수 없습니다.
           </p>
         )}
       </div>

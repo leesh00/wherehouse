@@ -49,6 +49,17 @@ export const moveWithin = <T extends Rect>(
   y: Math.max(0, Math.min(y, area.h - r.h)),
 });
 
+/** 가구 앞면이 보이는 쪽 */
+export const frontOf = (p: Placement): "left" | "right" =>
+  p.front ?? (p.w >= p.h ? "left" : "right");
+
+/** 앞면을 다른 쪽으로 90도 돌린다. 방이 좁아 돌릴 수 없으면 null */
+export function rotate(p: Placement, area: Size): Placement | null {
+  if (p.h > area.w || p.w > area.h) return null;
+  const front: Placement["front"] = frontOf(p) === "left" ? "right" : "left";
+  return moveWithin({ ...p, w: p.h, h: p.w, front }, p.x, p.y, area);
+}
+
 /** 방 크기를 바꾼다. 줄여서 가구가 방 밖으로 나가면 null */
 export function resizeRoom(
   floor: Placement,
