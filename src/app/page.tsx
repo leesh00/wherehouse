@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import Header from "@/components/Header";
-import HousePlan from "@/components/HousePlan";
 import ItemRow from "@/components/ItemRow";
+import RoomView from "@/components/RoomView";
 import { getLocationPath } from "@/core/location";
 import { searchItems } from "@/core/search";
 import { useInventory, useLoadInventory } from "@/hooks/useInventory";
@@ -13,7 +13,9 @@ import { useInventory, useLoadInventory } from "@/hooks/useInventory";
 function Home() {
   const router = useRouter();
   // 입력은 로컬 상태로 받고 URL(?q=)에는 따라 적는다. URL을 입력값으로 직접 쓰면 한글 조합이 끊길 수 있다
-  const [query, setQuery] = useState(useSearchParams().get("q") ?? "");
+  const params = useSearchParams();
+  const [query, setQuery] = useState(params.get("q") ?? "");
+  const roomId = params.get("room"); // 보고 있는 방. 없으면 첫 번째 방
   const loaded = useLoadInventory();
   const locations = useInventory((s) => s.locations);
   const items = useInventory((s) => s.items);
@@ -25,7 +27,10 @@ function Home() {
   function handleChange(value: string) {
     setQuery(value);
     // 뒤로가기가 글자마다 쌓이지 않게 replace
-    router.replace(value ? `/?q=${encodeURIComponent(value)}` : "/");
+    const next = new URLSearchParams();
+    if (roomId) next.set("room", roomId);
+    if (value) next.set("q", value);
+    router.replace(next.size ? `/?${next}` : "/");
   }
 
   return (
@@ -77,7 +82,7 @@ function Home() {
           </>
         )
       ) : (
-        <HousePlan locations={locations} layout={layout} />
+        <RoomView locations={locations} layout={layout} roomId={roomId} />
       )}
     </>
   );

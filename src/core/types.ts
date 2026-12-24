@@ -26,7 +26,7 @@ export type Theme = "light" | "dark";
 
 /** 임시 가구 종류. 그림은 나중에 이 값으로 고른다 (007) */
 export type FurnitureKind =
-  "fridge" | "drawer" | "wardrobe" | "shelf" | "cabinet" | "etc";
+  "fridge" | "drawer" | "wardrobe" | "shelf" | "cabinet" | "desk" | "etc";
 
 /**
  * 위치의 화면 배치 (격자 칸 단위, 1칸 = 50cm).

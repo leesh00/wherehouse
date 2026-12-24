@@ -225,6 +225,32 @@ describe("IndexedDB 저장소 어댑터", () => {
       expect(await db.getLayout()).toEqual([]);
     });
 
+    it("버전 3 DB를 열면 배치만 비우고 재고는 그대로 둔다", async () => {
+      const name = `test-${n++}`;
+      const v3 = await openDB(name, 3, {
+        upgrade(db) {
+          db.createObjectStore("locations", { keyPath: "id" });
+          db.createObjectStore("items", { keyPath: "id" }).put({
+            ...input,
+            id: "old",
+            createdAt: "2026-11-01T00:00:00.000Z",
+            updatedAt: "2026-11-01T00:00:00.000Z",
+          });
+          db.createObjectStore("settings");
+          db.createObjectStore("layout", { keyPath: "locationId" }).put(
+            placement,
+          );
+        },
+      });
+      v3.close();
+
+      const db = createIdbAdapter(name);
+      expect(await db.getLayout()).toEqual([]);
+      expect((await db.getItems()).map((i) => i.id)).toEqual(["old"]);
+      await db.setLayout([placement]);
+      expect(await createIdbAdapter(name).getLayout()).toEqual([placement]);
+    });
+
     it("버전 2 DB를 열면 기존 데이터·설정을 두고 배치 저장소만 추가한다", async () => {
       const name = `test-${n++}`;
       const v2 = await openDB(name, 2, {

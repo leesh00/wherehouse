@@ -33,8 +33,8 @@
 - App Router + 정적 내보내기. next.config에 output: 'export', trailingSlash: true 설정.
 - 동적 경로(\[id]) 사용 금지. id는 쿼리 파라미터로 넘긴다.
 
-  - 홈: /
-  - 방: /room?loc=방id (&open=가구id면 그 가구의 목록 창이 열린 상태)
+  - 홈: / (?room=방id로 보여줄 방을 고른다. 없으면 첫 번째 방)
+  - 재고 목록: /room?loc=위치id
   - 등록: /item/new?loc=위치id
   - 수정: /item/edit?id=재고id
 

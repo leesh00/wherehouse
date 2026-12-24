@@ -45,7 +45,7 @@ function ItemList() {
     <>
       <Header
         title={exists ? getLocationPath(locations, loc) : "재고 목록"}
-        backHref="/"
+        backHref={exists ? `/?room=${rootId}` : "/"}
         action={
           exists && (
             <Link

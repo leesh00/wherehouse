@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { autoPlace, findFreeSpot, fitsIn, HOUSE, overlaps } from "./layout";
+import {
+  autoPlace,
+  findFreeSpot,
+  fitsIn,
+  guessKind,
+  HOUSE,
+  overlaps,
+} from "./layout";
 import { DEFAULT_LOCATIONS } from "./location";
 import type { Location, Placement } from "./types";
 
@@ -78,6 +85,17 @@ describe("autoPlace", () => {
       ...layout,
       { locationId: "d2", x: 1, y: 0, w: 1, h: 1, kind: "etc" },
     ]);
+  });
+
+  it("이름으로 가구 종류와 크기를 맞추고, 자리가 좁으면 1×1로 놓는다", () => {
+    expect(guessKind("1번 서랍장")).toBe("drawer");
+    expect(guessKind("싱크대 하부장")).toBe("etc");
+
+    const desk = { ...child("d", "a"), name: "책상" };
+    const inRoom = (w: number, h: number) =>
+      autoPlace([room("a"), desk], [{ locationId: "a", x: 0, y: 0, w, h }])[1];
+    expect(inRoom(6, 5)).toMatchObject({ w: 3, h: 2, kind: "desk" });
+    expect(inRoom(2, 2)).toMatchObject({ w: 1, h: 1, kind: "desk" });
   });
 
   it("없어진 위치와 칸의 배치는 버린다", () => {

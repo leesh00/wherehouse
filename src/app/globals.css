@@ -24,6 +24,18 @@
   --warn: light-dark(#78350f, #fde68a);
   --warn-soft: light-dark(#fef3c7, #451a03);
   --warn-line: light-dark(#fbbf24, #b45309);
+
+  /* 방 그림 (008). SVG fill·stroke에서 var()로 직접 쓴다 */
+  --ink: light-dark(#27272a, #09090b);
+  --floor: light-dark(#e7e5e4, #3f3f46);
+  --wall-left: light-dark(#fef9ee, #5b5b64);
+  --wall-right: light-dark(#e8dcc9, #4b4b53);
+  --wood-top: light-dark(#f6d9a8, #b9935f);
+  --wood-front: light-dark(#e9bf82, #9a7748);
+  --wood-side: light-dark(#cf9f60, #7a5c35);
+  --metal-top: light-dark(#fafafa, #b0b0b8);
+  --metal-front: light-dark(#dcdce0, #8e8e97);
+  --metal-side: light-dark(#b9b9c0, #6e6e77);
 }
 
 :root[data-theme="light"] {

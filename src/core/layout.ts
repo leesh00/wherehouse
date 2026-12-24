@@ -9,14 +9,25 @@ export const HOUSE: Size = { w: 24, h: 16 };
 export const ROOM_SIZE: Size = { w: 6, h: 5 };
 export const ROOM_MIN = 2;
 
-export const FURNITURE: Record<FurnitureKind, Size & { name: string }> = {
-  fridge: { name: "냉장고", w: 2, h: 2 },
-  drawer: { name: "서랍장", w: 2, h: 1 },
-  wardrobe: { name: "옷장", w: 3, h: 1 },
-  shelf: { name: "선반", w: 2, h: 1 },
-  cabinet: { name: "수납장", w: 2, h: 1 },
-  etc: { name: "기타", w: 1, h: 1 },
+/** w·h는 바닥에서 차지하는 칸, z는 그림의 높이(칸) */
+export const FURNITURE: Record<
+  FurnitureKind,
+  Size & { name: string; z: number }
+> = {
+  fridge: { name: "냉장고", w: 2, h: 2, z: 3.4 },
+  drawer: { name: "서랍장", w: 2, h: 1, z: 1.8 },
+  wardrobe: { name: "옷장", w: 3, h: 1, z: 3.8 },
+  shelf: { name: "선반", w: 2, h: 1, z: 3 },
+  cabinet: { name: "수납장", w: 2, h: 1, z: 1.8 },
+  desk: { name: "책상", w: 3, h: 2, z: 1.5 },
+  etc: { name: "기타", w: 1, h: 1, z: 1 },
 };
+
+/** 위치 이름에 가구 이름이 들어 있으면 그 종류 ("1번 서랍장" → 서랍장). 없으면 기타 */
+export const guessKind = (name: string): FurnitureKind =>
+  (Object.keys(FURNITURE) as FurnitureKind[]).find((k) =>
+    name.includes(FURNITURE[k].name),
+  ) ?? "etc";
 
 /** 겹치면 true. 변만 맞붙는 것은 겹침이 아니다 */
 export const overlaps = (a: Rect, b: Rect) =>
@@ -45,7 +56,7 @@ export function findFreeSpot(
  * 위치 목록과 배치를 맞춘다.
  * - 없어진 위치, 가구 안 칸(depth 2)의 배치는 버린다
  * - 배치 없는 방은 집 안 빈 자리에 기본 크기(안 되면 최소 크기)로,
- *   배치 없는 가구는 자기 방 안 빈 자리에 1×1 "기타"로 놓는다
+ *   배치 없는 가구는 이름으로 종류를 맞춰 자기 방 안 빈 자리에 기본 크기(안 되면 1×1)로 놓는다
  * - 자리가 없으면 놓지 않는다 (ponytail: 집이 꽉 찬 경우. 꾸미기에서 자리를 비우면 다음에 놓인다)
  * 바뀐 것이 없으면 받은 배열을 그대로 돌려준다
  */
@@ -68,17 +79,18 @@ export function autoPlace(
     const siblings = result.filter(
       (p) => byId.get(p.locationId)?.parentId === loc.parentId,
     );
+    const kind = guessKind(loc.name);
     const sizes =
       loc.depth === 0
         ? [ROOM_SIZE, { w: ROOM_MIN, h: ROOM_MIN }]
-        : [FURNITURE.etc];
+        : [FURNITURE[kind], FURNITURE.etc];
     let spot: Rect | null = null;
     for (const s of sizes) if ((spot = findFreeSpot(siblings, s, area))) break;
     if (!spot) continue;
     result.push(
       loc.depth === 0
         ? { locationId: loc.id, ...spot }
-        : { locationId: loc.id, ...spot, kind: "etc" },
+        : { locationId: loc.id, ...spot, kind },
     );
   }
 
