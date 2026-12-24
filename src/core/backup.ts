@@ -1,6 +1,12 @@
-import { FURNITURE, fitsIn, HOUSE } from "./layout";
+import { FURNITURE, FURNITURE_COLORS, fitsIn, HOUSE } from "./layout";
 import { MAX_DEPTH } from "./location";
-import type { FurnitureKind, Item, Location, Placement } from "./types";
+import type {
+  FurnitureColor,
+  FurnitureKind,
+  Item,
+  Location,
+  Placement,
+} from "./types";
 
 /** 2: 배치(layout) 추가. 1도 읽는다(배치는 자동 배치로 채움) */
 export const BACKUP_VERSION = 2;
@@ -175,6 +181,10 @@ export function parseBackup(text: string): ParsedBackup {
                 isStr(p.kind) && p.kind in FURNITURE
                   ? (p.kind as FurnitureKind)
                   : "etc",
+              ...(isStr(p.color) &&
+                p.color in FURNITURE_COLORS && {
+                  color: p.color as FurnitureColor,
+                }),
               ...((p.front === "left" || p.front === "right") && {
                 front: p.front,
               }),

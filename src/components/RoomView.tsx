@@ -7,6 +7,7 @@ import {
   FurnitureEditor,
   RoomSize,
 } from "@/components/DecoratePanel";
+import { drawnBox, Furniture, points, Shadow } from "@/components/Furniture";
 import FurnitureSheet from "@/components/FurnitureSheet";
 import { countExpiry } from "@/core/expiry";
 import { project, sortBackToFront, unproject } from "@/core/iso";
@@ -20,167 +21,15 @@ import {
 } from "@/core/layout";
 import { getItemsInLocation, getRootId } from "@/core/location";
 import type { SortKey } from "@/core/sort";
-import type { FurnitureKind, Item, Location, Placement } from "@/core/types";
+import type { Item, Location, Placement } from "@/core/types";
 import type { Edit } from "@/hooks/useDecorate";
 
 const WALL = 4.6; // 벽 높이 (칸)
 const PAD = 0.15;
-const LINE = 0.05;
+const LINE = 0.035;
 const OVERLAP = "다른 가구와 겹쳐서 놓을 수 없습니다.";
 // 브라우저 기본 초점 테두리는 viewBox 배율만큼 커져 그림을 덮으므로 끄고, 바깥 테두리를 굵게 한다
 const FOCUS = "group outline-none";
-
-type Tone = "wood" | "metal";
-/** 바닥 x·y·w·h에 놓인, 높이 z0~z1인 상자 */
-type Box = Pick<Placement, "x" | "y" | "w" | "h"> & { z0: number; z1: number };
-
-const points = (...p: [number, number][]) =>
-  p.map((v) => v.map((n) => n.toFixed(3)).join(",")).join(" ");
-
-function Cuboid({ x, y, w, h, z0, z1, tone }: Box & { tone: Tone }) {
-  const [x2, y2] = [x + w, y + h];
-  return (
-    <>
-      <polygon
-        fill={`var(--${tone}-front)`}
-        points={points(
-          project(x, y2, z1),
-          project(x2, y2, z1),
-          project(x2, y2, z0),
-          project(x, y2, z0),
-        )}
-      />
-      <polygon
-        fill={`var(--${tone}-side)`}
-        points={points(
-          project(x2, y2, z1),
-          project(x2, y, z1),
-          project(x2, y, z0),
-          project(x2, y2, z0),
-        )}
-      />
-      <polygon
-        fill={`var(--${tone}-top)`}
-        points={points(
-          project(x, y, z1),
-          project(x2, y, z1),
-          project(x2, y2, z1),
-          project(x, y2, z1),
-        )}
-      />
-    </>
-  );
-}
-
-/** 상자 앞면 위의 점. u는 화면 왼쪽→오른쪽, v는 아래→위 (0~1). wide면 앞면이 왼쪽 아래 */
-function facePoint(b: Box, wide: boolean) {
-  return (u: number, v: number) => {
-    const z = b.z0 + (b.z1 - b.z0) * v;
-    return wide
-      ? project(b.x + b.w * u, b.y + b.h, z)
-      : project(b.x + b.w, b.y + b.h * (1 - u), z);
-  };
-}
-
-function Furniture({ p }: { p: Placement }) {
-  const kind: FurnitureKind = p.kind ?? "etc";
-  const wide = frontOf(p) === "left";
-  const box: Box = { ...p, z0: 0, z1: FURNITURE[kind].z };
-  const at = facePoint(box, wide);
-  const line = (u1: number, v1: number, u2: number, v2: number) => (
-    <polyline fill="none" points={points(at(u1, v1), at(u2, v2))} />
-  );
-  const panel = (
-    u1: number,
-    v1: number,
-    u2: number,
-    v2: number,
-    fill = "none",
-  ) => (
-    <polygon
-      fill={fill}
-      points={points(at(u1, v1), at(u2, v1), at(u2, v2), at(u1, v2))}
-    />
-  );
-
-  switch (kind) {
-    case "fridge":
-      return (
-        <>
-          <Cuboid {...box} tone="metal" />
-          {line(0, 0.62, 1, 0.62)}
-          {line(0.14, 0.7, 0.14, 0.86)}
-          {line(0.14, 0.36, 0.14, 0.54)}
-        </>
-      );
-    case "drawer":
-      return (
-        <>
-          <Cuboid {...box} tone="wood" />
-          {[0, 1, 2].map((i) => (
-            <g key={i}>
-              {panel(0.06, i / 3 + 0.05, 0.94, i / 3 + 0.29)}
-              {line(0.4, i / 3 + 0.17, 0.6, i / 3 + 0.17)}
-            </g>
-          ))}
-        </>
-      );
-    case "wardrobe":
-    case "cabinet":
-      return (
-        <>
-          <Cuboid {...box} tone="wood" />
-          {panel(0.05, 0.06, 0.49, 0.94)}
-          {panel(0.51, 0.06, 0.95, 0.94)}
-          {line(0.44, 0.42, 0.44, 0.58)}
-          {line(0.56, 0.42, 0.56, 0.58)}
-        </>
-      );
-    case "shelf":
-      return (
-        <>
-          <Cuboid {...box} tone="wood" />
-          {[0, 1, 2].map((i) => (
-            <g key={i}>
-              {panel(0.07, i / 3 + 0.04, 0.93, i / 3 + 0.3, "var(--wood-side)")}
-            </g>
-          ))}
-        </>
-      );
-    case "desk": {
-      // 왼쪽(안쪽) 다리판 + 오른쪽 서랍 + 상판
-      const under = box.z1 - 0.18;
-      const part = (from: number, to: number): Box =>
-        wide
-          ? { ...box, x: p.x + from, w: to - from, z1: under }
-          : { ...box, y: p.y + from, h: to - from, z1: under };
-      const len = wide ? p.w : p.h;
-      const unit = part(len - Math.min(1, len / 2), len);
-      const f = facePoint(unit, wide);
-      return (
-        <>
-          <Cuboid {...part(0, 0.15)} tone="wood" />
-          <Cuboid {...unit} tone="wood" />
-          {[1, 2].map((i) => (
-            <polyline
-              key={i}
-              fill="none"
-              points={points(f(0, i / 3), f(1, i / 3))}
-            />
-          ))}
-          <Cuboid {...box} z0={under} tone="wood" />
-        </>
-      );
-    }
-    default:
-      return (
-        <>
-          <Cuboid {...box} tone="metal" />
-          {line(0.35, 0.5, 0.65, 0.5)}
-        </>
-      );
-  }
-}
 
 /** 방 하나를 비스듬히 내려다본 그림 (008). 위쪽 탭으로 방을 바꾸고, 가구를 누르면 그 가구로 들어간다 */
 export default function RoomView({
@@ -447,31 +296,30 @@ function RoomPicture({
             project(0, h),
           )}
         />
-        {edit && (
-          <g stroke="var(--muted)" strokeWidth={px} opacity={0.6}>
-            {Array.from({ length: w - 1 }, (_, i) => (
-              <polyline
-                key={`x${i}`}
-                points={points(project(i + 1, 0), project(i + 1, h))}
-              />
-            ))}
-            {Array.from({ length: h - 1 }, (_, i) => (
-              <polyline
-                key={`y${i}`}
-                points={points(project(0, i + 1), project(w, i + 1))}
-              />
-            ))}
-          </g>
-        )}
+        <g stroke="var(--muted)" strokeWidth={px} opacity={0.4}>
+          {Array.from({ length: w - 1 }, (_, i) => (
+            <polyline
+              key={`x${i}`}
+              points={points(project(i + 1, 0), project(i + 1, h))}
+            />
+          ))}
+          {Array.from({ length: h - 1 }, (_, i) => (
+            <polyline
+              key={`y${i}`}
+              points={points(project(0, i + 1), project(w, i + 1))}
+            />
+          ))}
+        </g>
         {furniture.map((p) => {
           const z = FURNITURE[p.kind ?? "etc"].z;
           const [cx, cy] = project(p.x + p.w / 2, p.y + p.h / 2, z / 2);
           const min = 44 * px;
+          const box = drawnBox(p);
           const { expired, soon } = expiryOf(p.locationId);
           const shape = (
-            <>
+            <g data-color={p.color ?? "white"}>
               {/* 큰 방에서 작은 가구도 44px로 눌리게 하는 투명한 영역 */}
-              {project(p.w, 0)[0] - project(0, p.h)[0] < min && (
+              {(box.w + box.h) * project(1, 0)[0] < min && (
                 <rect
                   x={cx - min / 2}
                   y={cy - min / 2}
@@ -481,6 +329,7 @@ function RoomPicture({
                   stroke="none"
                 />
               )}
+              <Shadow p={p} />
               {/* 고르거나 초점이 오면 뒤에 굵은 선으로 한 번 더 그린다. 안쪽은 위 그림에 덮여 바깥 테두리만 굵어 보인다 */}
               <g
                 strokeWidth={5 * px}
@@ -493,7 +342,7 @@ function RoomPicture({
                 <Furniture p={p} />
               </g>
               <Furniture p={p} />
-            </>
+            </g>
           );
           if (edit)
             return (
@@ -589,7 +438,7 @@ function RoomPicture({
               ? `⚠ ${dragBlocked ? OVERLAP : blocked}`
               : placed.length === 0
                 ? "가구를 추가하세요."
-                : "가구를 끌어서 옮기고, 눌러서 크기를 바꾸세요."}
+                : "가구를 끌어서 옮기고, 눌러서 크기와 색을 바꾸세요."}
           </p>
           {selected && (
             <FurnitureEditor
@@ -607,6 +456,7 @@ function RoomPicture({
                   ),
                 )
               }
+              onColor={(color) => edit.change({ ...selected, color })}
               onRotate={() => {
                 const turned = rotate(selected, floor);
                 if (turned) change(turned);

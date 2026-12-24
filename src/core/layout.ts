@@ -1,5 +1,10 @@
 import { createLocation, flattenTree } from "./location";
-import type { FurnitureKind, Location, Placement } from "./types";
+import type {
+  FurnitureColor,
+  FurnitureKind,
+  Location,
+  Placement,
+} from "./types";
 
 type Size = { w: number; h: number };
 type Rect = Pick<Placement, "x" | "y" | "w" | "h">;
@@ -9,18 +14,28 @@ export const HOUSE: Size = { w: 24, h: 16 };
 export const ROOM_SIZE: Size = { w: 6, h: 5 };
 export const ROOM_MIN = 2;
 
-/** w·h는 바닥에서 차지하는 칸, z는 그림의 높이(칸), tone은 그림의 재질 색 */
+/** w·h는 바닥에서 차지하는 칸, z는 그림의 높이(칸) */
 export const FURNITURE: Record<
   FurnitureKind,
-  Size & { name: string; z: number; tone: "wood" | "metal" }
+  Size & { name: string; z: number }
 > = {
-  fridge: { name: "냉장고", w: 2, h: 2, z: 3.4, tone: "metal" },
-  drawer: { name: "서랍장", w: 2, h: 1, z: 1.8, tone: "wood" },
-  wardrobe: { name: "옷장", w: 3, h: 1, z: 3.8, tone: "wood" },
-  shelf: { name: "선반", w: 2, h: 1, z: 3, tone: "wood" },
-  cabinet: { name: "수납장", w: 2, h: 1, z: 1.8, tone: "wood" },
-  desk: { name: "책상", w: 3, h: 2, z: 1.5, tone: "wood" },
-  etc: { name: "기타", w: 1, h: 1, z: 1, tone: "metal" },
+  fridge: { name: "냉장고", w: 2, h: 2, z: 2.7 },
+  drawer: { name: "서랍장", w: 2, h: 1, z: 1.4 },
+  wardrobe: { name: "옷장", w: 3, h: 1, z: 3 },
+  shelf: { name: "선반", w: 2, h: 1, z: 2.4 },
+  cabinet: { name: "수납장", w: 2, h: 1, z: 1.3 },
+  desk: { name: "책상", w: 3, h: 2, z: 1.2 },
+  etc: { name: "기타", w: 1, h: 1, z: 0.75 },
+};
+
+/** 가구 색 이름. 실제 색은 globals.css의 data-color */
+export const FURNITURE_COLORS: Record<FurnitureColor, string> = {
+  white: "화이트",
+  black: "블랙",
+  wood: "우드",
+  pink: "핑크",
+  mint: "민트",
+  sky: "하늘",
 };
 
 /** 위치 이름에 가구 이름이 들어 있으면 그 종류 ("1번 서랍장" → 서랍장). 없으면 기타 */

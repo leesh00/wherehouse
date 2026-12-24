@@ -34,12 +34,6 @@
   --floor: light-dark(#e7e5e4, #3f3f46);
   --wall-left: light-dark(#fef9ee, #5b5b64);
   --wall-right: light-dark(#e8dcc9, #4b4b53);
-  --wood-top: light-dark(#f6d9a8, #b9935f);
-  --wood-front: light-dark(#e9bf82, #9a7748);
-  --wood-side: light-dark(#cf9f60, #7a5c35);
-  --metal-top: light-dark(#fafafa, #b0b0b8);
-  --metal-front: light-dark(#dcdce0, #8e8e97);
-  --metal-side: light-dark(#b9b9c0, #6e6e77);
 }
 
 :root[data-theme="light"] {
@@ -48,6 +42,36 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
+}
+
+/* 가구 색 (008). --c 몸체, --a 손잡이·받침·글자. --a는 --c-front 위에서 4.5:1 이상 */
+[data-color] {
+  --c-front: color-mix(in srgb, var(--c), black 7%);
+  --c-side: color-mix(in srgb, var(--c), black 17%);
+}
+[data-color="white"] {
+  --c: light-dark(#ffffff, #d4d4d8);
+  --a: light-dark(#27272a, #18181b);
+}
+[data-color="black"] {
+  --c: light-dark(#52525b, #34343a);
+  --a: light-dark(#fafafa, #e4e4e7);
+}
+[data-color="wood"] {
+  --c: light-dark(#efcf9f, #b8935f);
+  --a: light-dark(#5a3414, #2a1808);
+}
+[data-color="pink"] {
+  --c: light-dark(#fbcfdc, #d79bb0);
+  --a: light-dark(#8a1f4b, #4a0d26);
+}
+[data-color="mint"] {
+  --c: light-dark(#c4e8d8, #8fbda9);
+  --a: light-dark(#14523d, #0c3327);
+}
+[data-color="sky"] {
+  --c: light-dark(#c9e0f7, #93b3d1);
+  --a: light-dark(#1e3f66, #11263f);
 }
 
 @theme inline {

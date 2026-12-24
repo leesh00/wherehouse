@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { FURNITURE, HOUSE, ROOM_MIN } from "@/core/layout";
-import type { FurnitureKind, Placement } from "@/core/types";
+import { FURNITURE, FURNITURE_COLORS, HOUSE, ROOM_MIN } from "@/core/layout";
+import type { FurnitureColor, FurnitureKind, Placement } from "@/core/types";
 
 const button =
   "min-h-11 shrink-0 rounded-lg border border-line-strong px-3 font-semibold disabled:opacity-40";
@@ -85,12 +85,13 @@ export function RoomSize({
   );
 }
 
-/** 고른 가구의 회전·크기 조절·삭제 */
+/** 고른 가구의 회전·크기·색·삭제 */
 export function FurnitureEditor({
   name,
   p,
   floor,
   onResize,
+  onColor,
   onRotate,
   onRemove,
   canRemove,
@@ -100,11 +101,13 @@ export function FurnitureEditor({
   p: Placement;
   floor: Placement;
   onResize: (w: number, h: number) => void;
+  onColor: (color: FurnitureColor) => void;
   onRotate: () => void;
   onRemove: () => void;
   canRemove: boolean; // 재고가 있으면 false
   slotCount: number; // 함께 지워질 칸 수
 }) {
+  const color = p.color ?? "white";
   return (
     <section
       aria-label={`${name} 편집`}
@@ -144,6 +147,25 @@ export function FurnitureEditor({
         </button>
       </div>
       <SizeButtons size={p} min={1} max={floor} onResize={onResize} />
+      <div role="group" aria-label="색" className="flex flex-col gap-1">
+        <span className="text-sm">색: {FURNITURE_COLORS[color]}</span>
+        <div className="flex flex-wrap gap-2">
+          {(Object.keys(FURNITURE_COLORS) as FurnitureColor[]).map((c) => (
+            <button
+              key={c}
+              type="button"
+              data-color={c}
+              aria-label={FURNITURE_COLORS[c]}
+              title={FURNITURE_COLORS[c]}
+              aria-pressed={c === color}
+              className="size-11 rounded-full border border-line-strong bg-(--c) font-bold text-(--a)"
+              onClick={() => onColor(c)}
+            >
+              {c === color && "✓"}
+            </button>
+          ))}
+        </div>
+      </div>
       {(!canRemove || slotCount > 0) && (
         <p id="remove-note" className="text-sm text-muted">
           {canRemove

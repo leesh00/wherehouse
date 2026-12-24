@@ -37,6 +37,7 @@ describe("buildBackup / parseBackup", () => {
         w: 2,
         h: 1,
         kind: "drawer",
+        color: "pink",
         front: "right",
       },
     ];
@@ -70,7 +71,13 @@ describe("buildBackup / parseBackup", () => {
           ],
           [],
           [
-            { ...room, locationId: "drawer", x: 0, kind: "sofa" }, // 방보다 먼저 와도 됨
+            {
+              ...room,
+              locationId: "drawer",
+              x: 0,
+              kind: "sofa",
+              color: "금색",
+            }, // 방보다 먼저 와도 됨
             room,
             { ...room, locationId: "kitchen", x: 20 }, // 집 밖으로 나감
             { ...room, locationId: "bathroom", w: 0 }, // 크기 0

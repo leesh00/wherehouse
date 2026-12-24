@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import ItemList from "@/components/ItemList";
-import { FURNITURE, guessKind } from "@/core/layout";
 import {
   flattenTree,
   getItemsInLocation,
@@ -37,10 +36,8 @@ export default function FurnitureSheet({
       ? (locations.find((l) => l.id === open.parentId) ?? open)
       : open;
   const slots = flattenTree(locations, furniture.id);
-  const kind =
-    layout.find((p) => p.locationId === furniture.id)?.kind ??
-    guessKind(furniture.name);
-  const tone = FURNITURE[kind].tone;
+  const color =
+    layout.find((p) => p.locationId === furniture.id)?.color ?? "white";
   const count = (id: string) => getItemsInLocation(items, locations, id).length;
   const href = (id: string, s: string = sort) =>
     `/?open=${id}${s === "created" ? "" : `&sort=${s}`}`;
@@ -90,11 +87,12 @@ export default function FurnitureSheet({
         {slots.length > 0 && (
           <nav aria-label={`${furniture.name} 안의 칸`} className="p-4">
             <ul
+              data-color={color}
               className="mx-auto flex max-w-80 flex-col gap-2 rounded-md border-2 p-3"
               style={{
-                background: `var(--${tone}-top)`,
-                borderColor: "var(--ink)",
-                color: "var(--ink)",
+                background: "var(--c)",
+                borderColor: "var(--a)",
+                color: "var(--a)",
               }}
             >
               {slots.map((s) => {
@@ -108,11 +106,11 @@ export default function FurnitureSheet({
                       href={href(selected ? furniture.id : s.id)}
                       aria-current={selected ? "true" : undefined}
                       className={`flex min-h-14 items-center justify-between gap-2 rounded-sm border-2 px-3 ${
-                        selected ? "font-bold ring-2 ring-(--ink)" : ""
+                        selected ? "font-bold ring-2 ring-(--a)" : ""
                       }`}
                       style={{
-                        background: `var(--${tone}-front)`,
-                        borderColor: "var(--ink)",
+                        background: "var(--c-front)",
+                        borderColor: "var(--a)",
                       }}
                     >
                       <span className="min-w-0 truncate">
