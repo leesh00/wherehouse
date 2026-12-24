@@ -105,6 +105,21 @@ export function getDeleteBlockers(
   };
 }
 
+/** 지울 수 없는 이유 "하위 위치 1개, 재고 2개". 지울 수 있으면 빈 문자열 */
+export function getDeleteReason(
+  locations: Location[],
+  items: Item[],
+  id: string,
+): string {
+  const blockers = getDeleteBlockers(locations, items, id);
+  return [
+    blockers.children && `하위 위치 ${blockers.children}개`,
+    blockers.items && `재고 ${blockers.items}개`,
+  ]
+    .filter(Boolean)
+    .join(", ");
+}
+
 /** 위치(하위 포함)의 재고를 등록순으로 */
 export function getItemsInLocation(
   items: Item[],

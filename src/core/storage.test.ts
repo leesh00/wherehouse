@@ -225,6 +225,19 @@ describe("IndexedDB 저장소 어댑터", () => {
       expect(await db.getLayout()).toEqual([]);
     });
 
+    it("위치와 배치를 함께 바꾸고, 하나라도 실패하면 둘 다 그대로 둔다", async () => {
+      const db = createIdbAdapter(`test-${n++}`);
+      const [first] = await db.getLocations();
+      await db.setLayout([placement], [first]);
+      expect(await db.getLocations()).toEqual([first]);
+      expect(await db.getLayout()).toEqual([placement]);
+
+      const broken = { name: "id 없음" } as unknown as typeof first;
+      await expect(db.setLayout([], [broken])).rejects.toThrow();
+      expect(await db.getLocations()).toEqual([first]);
+      expect(await db.getLayout()).toEqual([placement]);
+    });
+
     it("버전 3 DB를 열면 배치만 비우고 재고는 그대로 둔다", async () => {
       const name = `test-${n++}`;
       const v3 = await openDB(name, 3, {

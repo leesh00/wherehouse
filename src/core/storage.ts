@@ -19,8 +19,8 @@ export interface StorageAdapter {
     layout?: Placement[],
   ): Promise<void>;
   getLayout(): Promise<Placement[]>;
-  /** 배치 전체를 바꾼다 (한 트랜잭션) */
-  setLayout(layout: Placement[]): Promise<void>;
+  /** 배치 전체를 바꾼다. locations를 주면 위치 전체도 같은 트랜잭션에서 바꾼다 */
+  setLayout(layout: Placement[], locations?: Location[]): Promise<void>;
   /** 사용자가 고른 화면 모드. 고른 적 없으면 null(시스템 설정을 따름) */
   getTheme(): Promise<Theme | null>;
   setTheme(theme: Theme): Promise<void>;
@@ -148,11 +148,16 @@ export function createIdbAdapter(dbName = "wherehouse"): StorageAdapter {
     async getLayout() {
       return (await db).getAll("layout");
     },
-    async setLayout(layout) {
-      const tx = (await db).transaction("layout", "readwrite");
+    async setLayout(layout, locations) {
+      const tx = (await db).transaction(["layout", "locations"], "readwrite");
       await runAtomic(tx, (pending) => {
-        pending.push(tx.store.clear());
-        for (const p of layout) pending.push(tx.store.put(p));
+        const placements = tx.objectStore("layout");
+        pending.push(placements.clear());
+        for (const p of layout) pending.push(placements.put(p));
+        if (!locations) return;
+        const store = tx.objectStore("locations");
+        pending.push(store.clear());
+        for (const l of locations) pending.push(store.put(l));
       });
     },
   };

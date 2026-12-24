@@ -34,7 +34,7 @@ interface InventoryState {
     items: Item[],
     layout: Placement[],
   ) => Promise<void>;
-  saveLayout: (layout: Placement[]) => Promise<void>;
+  saveRooms: (locations: Location[], layout: Placement[]) => Promise<void>;
   setTheme: (theme: Theme) => Promise<void>;
 }
 
@@ -70,9 +70,11 @@ export const useInventory = create<InventoryState>()((set, get) => {
       set({ loaded: true, locations, items, theme });
     },
     /** 꾸미기 [완료] */
-    async saveLayout(layout) {
-      await db().setLayout(layout);
-      set({ layout });
+    async saveRooms(locations, layout) {
+      // 자리가 없어 못 놓았던 가구가 있으면 비운 자리에 놓는다
+      const placed = autoPlace(locations, layout);
+      await db().setLayout(placed, locations);
+      set({ locations, layout: placed });
     },
     async setTheme(theme) {
       await db().setTheme(theme);

@@ -1,4 +1,4 @@
-import { flattenTree } from "./location";
+import { createLocation, flattenTree } from "./location";
 import type { FurnitureKind, Location, Placement } from "./types";
 
 type Size = { w: number; h: number };
@@ -62,6 +62,31 @@ export function findFreeSpot(
     }
   }
   return null;
+}
+
+/**
+ * 방의 빈 자리에 새 가구를 놓는다. 가구가 곧 위치라 위치도 함께 만든다 (007).
+ * 기본 크기가 안 들어가면 1×1로, 그것도 안 되면 null
+ */
+export function addFurniture(
+  locations: Location[],
+  layout: Placement[],
+  roomId: string,
+  kind: FurnitureKind,
+  name: string,
+): { location: Location; placement: Placement } | null {
+  const floor = layout.find((p) => p.locationId === roomId);
+  if (!floor) return null;
+  const inRoom = new Set(
+    locations.filter((l) => l.parentId === roomId).map((l) => l.id),
+  );
+  const taken = layout.filter((p) => inRoom.has(p.locationId));
+  const spot =
+    findFreeSpot(taken, FURNITURE[kind], floor) ??
+    findFreeSpot(taken, FURNITURE.etc, floor);
+  if (!spot) return null;
+  const location = createLocation(locations, name, roomId);
+  return { location, placement: { locationId: location.id, ...spot, kind } };
 }
 
 /**

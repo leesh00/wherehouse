@@ -9,7 +9,7 @@ import RoomView from "@/components/RoomView";
 import { getLocationPath } from "@/core/location";
 import { searchItems } from "@/core/search";
 import { toSortKey } from "@/core/sort";
-import type { Placement } from "@/core/types";
+import { useDecorate } from "@/hooks/useDecorate";
 import { useInventory, useLoadInventory } from "@/hooks/useInventory";
 
 function Home() {
@@ -19,12 +19,9 @@ function Home() {
   const [query, setQuery] = useState(params.get("q") ?? "");
   const roomId = params.get("room"); // 보고 있는 방. 없으면 첫 번째 방
   const loaded = useLoadInventory();
-  const locations = useInventory((s) => s.locations);
+  const decorate = useDecorate();
+  const { locations, layout, edit } = decorate;
   const items = useInventory((s) => s.items);
-  const layout = useInventory((s) => s.layout);
-  const saveLayout = useInventory((s) => s.saveLayout);
-  // 꾸미기 중인 배치. [완료] 전에는 화면에만 있다 (007). null이면 보기
-  const [draft, setDraft] = useState<Placement[] | null>(null);
   const searching = query.trim() !== "";
   const results = searchItems(items, query);
   const today = new Date().toLocaleDateString("sv-SE"); // 로컬 YYYY-MM-DD
@@ -39,10 +36,8 @@ function Home() {
   }
 
   async function handleDone() {
-    if (!draft) return;
     try {
-      await saveLayout(draft);
-      setDraft(null);
+      await decorate.done();
     } catch (err) {
       alert(`저장하지 못했습니다. 다시 시도해 주세요. (${String(err)})`);
     }
@@ -51,26 +46,17 @@ function Home() {
   const room = (
     <RoomView
       locations={locations}
-      layout={draft ?? layout}
+      layout={layout}
       items={items}
       roomId={roomId}
       openId={params.get("open")}
       sort={toSortKey(params.get("sort"))}
-      onDecorate={() => setDraft(layout)}
-      onMove={
-        draft
-          ? (moved) =>
-              setDraft(
-                draft.map((p) =>
-                  p.locationId === moved.locationId ? moved : p,
-                ),
-              )
-          : undefined
-      }
+      onDecorate={decorate.start}
+      edit={edit}
     />
   );
 
-  if (draft)
+  if (edit)
     return (
       <>
         <Header
@@ -79,7 +65,7 @@ function Home() {
             <div className="flex gap-2">
               <button
                 type="button"
-                onClick={() => setDraft(null)}
+                onClick={decorate.cancel}
                 className="min-h-11 rounded-lg border border-line-strong px-4 font-semibold"
               >
                 취소

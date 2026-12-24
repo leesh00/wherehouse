@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  addFurniture,
   autoPlace,
   findFreeSpot,
   fitsIn,
@@ -139,5 +140,38 @@ describe("moveWithin", () => {
     expect(moveWithin(desk, 2, 1, area)).toEqual({ ...desk, x: 2, y: 1 });
     expect(moveWithin(desk, 9, 9, area)).toEqual({ ...desk, x: 3, y: 3 });
     expect(moveWithin(desk, -4, -1, area)).toEqual(desk);
+  });
+});
+
+describe("addFurniture", () => {
+  const rooms = [room("a")];
+  const floor = { locationId: "a", x: 0, y: 0, w: 3, h: 2 };
+
+  it("빈 자리에 기본 크기로 놓고 그 방 아래 위치를 만든다", () => {
+    const added = addFurniture(rooms, [floor], "a", "shelf", " 책장 ");
+    expect(added?.location).toMatchObject({
+      name: "책장",
+      parentId: "a",
+      depth: 1,
+    });
+    expect(added?.placement).toEqual({
+      locationId: added?.location.id,
+      x: 0,
+      y: 0,
+      w: 2,
+      h: 1,
+      kind: "shelf",
+    });
+  });
+
+  it("기본 크기가 안 들어가면 1×1, 꽉 찼으면 null", () => {
+    const locations = [...rooms, child("b", "a")];
+    const b = { locationId: "b", x: 0, y: 0, w: 2, h: 2 };
+    expect(
+      addFurniture(locations, [floor, b], "a", "wardrobe", "옷장")?.placement,
+    ).toMatchObject({ x: 2, y: 0, w: 1, h: 1, kind: "wardrobe" });
+    expect(
+      addFurniture(locations, [floor, { ...b, w: 3 }], "a", "etc", "상자"),
+    ).toBeNull();
   });
 });

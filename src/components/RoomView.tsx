@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { AddFurniture, FurnitureEditor } from "@/components/DecoratePanel";
 import FurnitureSheet from "@/components/FurnitureSheet";
 import { countExpiry } from "@/core/expiry";
 import { project, sortBackToFront, unproject } from "@/core/iso";
@@ -9,6 +10,7 @@ import { FURNITURE, moveWithin, overlaps } from "@/core/layout";
 import { getItemsInLocation, getRootId } from "@/core/location";
 import type { SortKey } from "@/core/sort";
 import type { FurnitureKind, Item, Location, Placement } from "@/core/types";
+import type { Edit } from "@/hooks/useDecorate";
 
 const WALL = 4.6; // 벽 높이 (칸)
 const PAD = 0.15;
@@ -177,7 +179,7 @@ export default function RoomView({
   openId,
   sort,
   onDecorate,
-  onMove,
+  edit,
 }: {
   locations: Location[];
   layout: Placement[];
@@ -186,7 +188,7 @@ export default function RoomView({
   openId: string | null; // 상세 창을 열 가구·칸. 있으면 그 방을 보여준다
   sort: SortKey;
   onDecorate: () => void; // 꾸미기 시작
-  onMove?: (moved: Placement) => void; // 있으면 꾸미기 중
+  edit: Edit | null; // 있으면 꾸미기 중
 }) {
   const byId = new Map(locations.map((l) => [l.id, l]));
   const rooms = locations
@@ -234,7 +236,7 @@ export default function RoomView({
       {floor && (
         <RoomPicture
           key={current.id}
-          onMove={onMove}
+          edit={edit}
           name={current.name}
           floor={floor}
           furniture={furniture}
@@ -244,13 +246,12 @@ export default function RoomView({
           }
         />
       )}
-      {furniture.length === 0 && (
+      {!edit && furniture.length === 0 && (
         <p className="px-4 pb-2 text-muted">
-          가구가 없습니다. 설정 › 위치 관리에서 &lsquo;{current.name}&rsquo;에
-          하위 위치를 추가하면 여기에 보입니다.
+          가구가 없습니다. &lsquo;꾸미기&rsquo;에서 가구를 추가하세요.
         </p>
       )}
-      {!onMove && (
+      {!edit && (
         <div className="flex gap-2 px-4 pb-4">
           <Link
             href={`/room/?loc=${current.id}`}
@@ -258,7 +259,7 @@ export default function RoomView({
           >
             {current.name} 전체 목록
           </Link>
-          {furniture.length > 0 && (
+          {floor && (
             <button
               type="button"
               onClick={onDecorate}
@@ -288,22 +289,24 @@ function RoomPicture({
   furniture: placed,
   nameOf,
   expiryOf,
-  onMove,
+  edit,
 }: {
   name: string;
   floor: Placement;
   furniture: Placement[];
   nameOf: (id: string) => string;
   expiryOf: (id: string) => ReturnType<typeof countExpiry>;
-  onMove?: (moved: Placement) => void;
+  edit: Edit | null;
 }) {
+  const [selectedId, setSelectedId] = useState<string | null>(null); // 크기를 바꿀 가구
+  const selected = placed.find((p) => p.locationId === selectedId);
   // 끌고 있는 가구. from은 누른 화면 좌표, to는 지금 가리키는 칸
   const [drag, setDrag] = useState<{
     start: Placement;
     from: [number, number];
     to: Placement;
   } | null>(null);
-  const [blocked, setBlocked] = useState(false); // 화살표 키로 옮기려다 막힘
+  const [blocked, setBlocked] = useState(false); // 겹쳐서 옮기거나 늘리지 못함
   const isFree = (p: Placement) =>
     !placed.some((o) => o.locationId !== p.locationId && overlaps(o, p));
   const dragBlocked = drag !== null && !isFree(drag.to);
@@ -311,11 +314,11 @@ function RoomPicture({
     placed.map((p) => (p.locationId === drag?.to.locationId ? drag.to : p)),
   );
 
-  /** 겹치면 옮기지 않는다 (끌어 놓은 가구는 제자리로 돌아간다) */
-  function drop(to: Placement) {
+  /** 겹치면 바꾸지 않는다 (끌어 놓은 가구는 제자리로 돌아간다) */
+  function change(to: Placement) {
     const free = isFree(to);
     setBlocked(!free);
-    if (free) onMove?.(to);
+    if (free) edit?.change(to);
   }
 
   function handleKey(e: React.KeyboardEvent, p: Placement) {
@@ -327,7 +330,8 @@ function RoomPicture({
     }[e.key];
     if (!step) return;
     e.preventDefault(); // 화면 스크롤 막기
-    drop(moveWithin(p, p.x + step[0], p.y + step[1], floor));
+    setSelectedId(p.locationId);
+    change(moveWithin(p, p.x + step[0], p.y + step[1], floor));
   }
 
   const { w, h } = floor;
@@ -374,7 +378,7 @@ function RoomPicture({
         role="group"
         aria-label={`${name} 그림`}
         viewBox={`${left - PAD} ${-WALL - PAD} ${width} ${height}`}
-        className={`max-h-[75dvh] w-full p-4 ${onMove ? "touch-none select-none" : ""}`}
+        className={`max-h-[75dvh] w-full p-4 ${edit ? "touch-none select-none" : ""}`}
         // 끄는 동안 가구의 앞뒤 순서가 바뀌면 DOM이 옮겨지므로, 포인터는 움직이지 않는 svg가 잡는다
         onPointerMove={(e) => {
           const scale = e.currentTarget.getScreenCTM()?.a;
@@ -394,7 +398,7 @@ function RoomPicture({
             setDrag({ ...drag, to });
         }}
         onPointerUp={() => {
-          if (drag) drop(drag.to);
+          if (drag) change(drag.to);
           setDrag(null);
         }}
         onPointerCancel={() => setDrag(null)}
@@ -430,7 +434,7 @@ function RoomPicture({
             project(0, h),
           )}
         />
-        {onMove && (
+        {edit && (
           <g stroke="var(--muted)" strokeWidth={px} opacity={0.6}>
             {Array.from({ length: w - 1 }, (_, i) => (
               <polyline
@@ -467,12 +471,14 @@ function RoomPicture({
               <Furniture p={p} />
             </>
           );
-          if (onMove)
+          if (edit)
             return (
               <g
                 key={p.locationId}
                 role="button"
                 tabIndex={0}
+                aria-pressed={p.locationId === selectedId}
+                strokeWidth={p.locationId === selectedId ? 0.14 : undefined}
                 aria-label={`${nameOf(p.locationId)}, 가로 ${p.x + 1}칸 세로 ${p.y + 1}칸. 화살표 키로 옮기기`}
                 className={`cursor-move ${FOCUS}`}
                 opacity={
@@ -485,6 +491,7 @@ function RoomPicture({
                     e.pointerId,
                   );
                   setBlocked(false);
+                  setSelectedId(p.locationId);
                   setDrag({ start: p, from: [e.clientX, e.clientY], to: p });
                 }}
               >
@@ -552,12 +559,47 @@ function RoomPicture({
             })}
         </g>
       </svg>
-      {onMove && (
-        <p role="status" className="px-4 pb-4 text-center text-sm text-muted">
-          {blocked || dragBlocked
-            ? "⚠ 다른 가구와 겹쳐서 놓을 수 없습니다."
-            : "가구를 끌어서 옮기세요."}
-        </p>
+      {edit && (
+        <>
+          <p role="status" className="px-4 pb-4 text-center text-sm text-muted">
+            {blocked || dragBlocked
+              ? "⚠ 다른 가구와 겹쳐서 놓을 수 없습니다."
+              : placed.length === 0
+                ? "가구를 추가하세요."
+                : "가구를 끌어서 옮기고, 눌러서 크기를 바꾸세요."}
+          </p>
+          {selected && (
+            <FurnitureEditor
+              name={nameOf(selected.locationId)}
+              p={selected}
+              floor={floor}
+              // 벽에 닿으면 안쪽으로 밀면서 늘린다
+              onResize={(w, h) =>
+                change(
+                  moveWithin(
+                    { ...selected, w, h },
+                    selected.x,
+                    selected.y,
+                    floor,
+                  ),
+                )
+              }
+              onRemove={() => {
+                setBlocked(false);
+                edit.remove(selected.locationId);
+              }}
+              removeBlockedBy={edit.removeBlockedBy(selected.locationId)}
+            />
+          )}
+          <AddFurniture
+            onAdd={(kind, name) => {
+              const id = edit.add(floor.locationId, kind, name);
+              setBlocked(false);
+              if (id) setSelectedId(id);
+              return id !== null;
+            }}
+          />
+        </>
       )}
     </>
   );

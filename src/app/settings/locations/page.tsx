@@ -5,7 +5,7 @@ import Header from "@/components/Header";
 import {
   MAX_DEPTH,
   flattenTree,
-  getDeleteBlockers,
+  getDeleteReason,
   moveLocation as getMovedLocations,
 } from "@/core/location";
 import type { Location } from "@/core/types";
@@ -77,13 +77,7 @@ function Editor({ loc, onDone }: { loc: Location; onDone: () => void }) {
   const renameLocation = useInventory((s) => s.renameLocation);
   const addLocation = useInventory((s) => s.addLocation);
   const deleteLocation = useInventory((s) => s.deleteLocation);
-  const blockers = getDeleteBlockers(locations, items, loc.id);
-  const reason = [
-    blockers.children && `하위 위치 ${blockers.children}개`,
-    blockers.items && `재고 ${blockers.items}개`,
-  ]
-    .filter(Boolean)
-    .join(", ");
+  const reason = getDeleteReason(locations, items, loc.id);
 
   return (
     <div className="flex flex-col gap-3 border-l-4 border-line-strong bg-surface p-3">
