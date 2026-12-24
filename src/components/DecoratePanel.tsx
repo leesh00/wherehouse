@@ -3,6 +3,7 @@ import {
   FURNITURE,
   FURNITURE_COLORS,
   HOUSE,
+  MAX_SLOTS,
   nextName,
   ROOM_MIN,
 } from "@/core/layout";
@@ -108,7 +109,7 @@ export function FurnitureEditor({
   p: Placement;
   floor: Placement;
   onResize: (w: number, h: number) => void;
-  onSlots: (count: number) => void;
+  onSlots: (count: number) => boolean; // 나눌 수 없으면 false
   onColor: (color: FurnitureColor) => void;
   onRotate: () => void;
   onRemove: () => void;
@@ -155,21 +156,28 @@ export function FurnitureEditor({
         </button>
       </div>
       <SizeButtons size={p} min={1} max={floor} onResize={onResize} />
-      <div role="group" aria-label="나누기" className="flex items-center gap-1">
-        <span className="text-sm">나누기</span>
-        {[2, 3].map((n) => (
-          <button
-            key={n}
-            type="button"
-            aria-pressed={n === slotCount}
-            className={`${button} ${n === slotCount ? "bg-primary text-on-primary" : ""}`}
-            onClick={() => onSlots(n)}
-          >
-            {n === slotCount && "✓ "}
-            {n}단
-          </button>
-        ))}
-      </div>
+      <label className="flex items-center gap-2 text-sm">
+        나누기
+        {/* 10을 치는 중의 1에 칸이 지워지지 않게, 입력을 마쳤을 때(칸을 벗어남·Enter) 나눈다 */}
+        <input
+          key={p.locationId}
+          type="number"
+          inputMode="numeric"
+          min={1}
+          max={MAX_SLOTS}
+          defaultValue={slotCount}
+          className={`${field} w-20 text-center`}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") e.currentTarget.blur();
+          }}
+          onBlur={(e) => {
+            const n = Number(e.target.value);
+            if (n !== slotCount && !onSlots(n))
+              e.target.value = String(slotCount);
+          }}
+        />
+        단 (1~{MAX_SLOTS})
+      </label>
       <div role="group" aria-label="색" className="flex flex-col gap-1">
         <span className="text-sm">색: {FURNITURE_COLORS[color]}</span>
         <div className="flex flex-wrap gap-2">

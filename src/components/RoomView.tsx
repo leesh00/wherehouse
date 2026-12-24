@@ -14,6 +14,7 @@ import { project, sortBackToFront, unproject } from "@/core/iso";
 import {
   FURNITURE,
   frontOf,
+  MAX_SLOTS,
   moveWithin,
   overlaps,
   resizeRoom,
@@ -259,6 +260,10 @@ function RoomPicture({
           if (to.x !== drag.to.x || to.y !== drag.to.y)
             setDrag({ ...drag, to });
         }}
+        // 입력하던 나누기 숫자를 다른 가구를 고르기 전에 반영한다
+        onPointerDownCapture={() =>
+          (document.activeElement as HTMLElement | null)?.blur()
+        }
         onPointerUp={() => {
           if (drag) change(drag.to);
           setDrag(null);
@@ -456,13 +461,18 @@ function RoomPicture({
                   ),
                 )
               }
-              onSlots={(n) =>
+              onSlots={(n) => {
+                const inRange = Number.isInteger(n) && n >= 1 && n <= MAX_SLOTS;
+                const ok = inRange && edit.setSlots(selected.locationId, n);
                 setBlocked(
-                  edit.setSlots(selected.locationId, n)
+                  ok
                     ? ""
-                    : "없앨 칸에 재고가 있어 줄일 수 없습니다.",
-                )
-              }
+                    : inRange
+                      ? "없앨 칸에 재고가 있어 줄일 수 없습니다."
+                      : `나누기는 1부터 ${MAX_SLOTS}까지 입력하세요.`,
+                );
+                return ok;
+              }}
               onColor={(color) => edit.change({ ...selected, color })}
               onRotate={() => {
                 const turned = rotate(selected, floor);

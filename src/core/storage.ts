@@ -76,8 +76,7 @@ export function createIdbAdapter(dbName = "wherehouse"): StorageAdapter {
       if (oldVersion >= 1 && oldVersion < 5) {
         const store = tx.objectStore("locations");
         const locations = await store.getAll();
-        const layout = await tx.objectStore("layout").getAll();
-        for (const l of upgradeLocations(locations, layout)) store.put(l);
+        for (const l of upgradeLocations(locations)) store.put(l);
       }
     },
   });

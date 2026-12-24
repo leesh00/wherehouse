@@ -10,8 +10,7 @@ import {
 import { BACKUP_VERSION, type ParsedBackup } from "@/core/backup";
 import {
   autoPlace,
-  FURNITURE,
-  guessKind,
+  DEFAULT_SLOTS,
   newSlots,
   upgradeLocations,
 } from "@/core/layout";
@@ -103,9 +102,7 @@ export const useInventory = create<InventoryState>()((set, get) => {
       const added = [loc];
       // 방 아래 위치는 가구라서 칸까지 만든다 (008)
       if (loc.depth === 1)
-        added.push(
-          ...newSlots(added, loc.id, FURNITURE[guessKind(loc.name)].slots),
-        );
+        added.push(...newSlots(added, loc.id, DEFAULT_SLOTS));
       await db().putLocations(added);
       set({ locations: mergeLocations(get().locations, added) });
       await syncLayout(get().locations);
@@ -131,7 +128,7 @@ export const useInventory = create<InventoryState>()((set, get) => {
     },
     async importData({ version, locations: read, items, layout }) {
       const locations =
-        version < BACKUP_VERSION ? upgradeLocations(read, layout) : read;
+        version < BACKUP_VERSION ? upgradeLocations(read) : read;
       const placed = autoPlace(locations, layout);
       await db().replaceAll(locations, items, placed);
       set({ locations, items, layout: placed });

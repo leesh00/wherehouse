@@ -154,7 +154,6 @@ describe("addFurniture", () => {
     expect(slots.map((s) => [s.name, s.parentId, s.depth, s.order])).toEqual([
       ["1", shelf.id, 2, 0],
       ["2", shelf.id, 2, 1],
-      ["3", shelf.id, 2, 2],
     ]);
     expect(added?.placement).toEqual({
       locationId: shelf.id,
@@ -260,7 +259,7 @@ describe("이름과 칸", () => {
       named("c", "수납장", "a", 2),
       named("w", "위생용품", "c", 0),
     ];
-    const next = upgradeLocations(old, []);
+    const next = upgradeLocations(old);
     expect(next.slice(0, 8).map((l) => l.name)).toEqual([
       "1번 방",
       "서랍장1",
@@ -274,8 +273,7 @@ describe("이름과 칸", () => {
     expect(next.slice(8).map((l) => [l.parentId, l.name])).toEqual([
       ["d", "1"],
       ["d", "2"],
-      ["d", "3"],
     ]);
-    expect(upgradeLocations(next, [])).toEqual(next);
+    expect(upgradeLocations(next)).toEqual(next);
   });
 });
