@@ -8,6 +8,7 @@ import ItemRow from "@/components/ItemRow";
 import RoomView from "@/components/RoomView";
 import { getLocationPath } from "@/core/location";
 import { searchItems } from "@/core/search";
+import { toSortKey } from "@/core/sort";
 import { useInventory, useLoadInventory } from "@/hooks/useInventory";
 
 function Home() {
@@ -82,7 +83,14 @@ function Home() {
           </>
         )
       ) : (
-        <RoomView locations={locations} layout={layout} roomId={roomId} />
+        <RoomView
+          locations={locations}
+          layout={layout}
+          items={items}
+          roomId={roomId}
+          openId={params.get("open")}
+          sort={toSortKey(params.get("sort"))}
+        />
       )}
     </>
   );

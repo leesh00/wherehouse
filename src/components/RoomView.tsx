@@ -1,7 +1,10 @@
 import Link from "next/link";
+import FurnitureSheet from "@/components/FurnitureSheet";
 import { sortBackToFront, project } from "@/core/iso";
 import { FURNITURE } from "@/core/layout";
-import type { FurnitureKind, Location, Placement } from "@/core/types";
+import { getRootId } from "@/core/location";
+import type { SortKey } from "@/core/sort";
+import type { FurnitureKind, Item, Location, Placement } from "@/core/types";
 
 const WALL = 4.6; // 벽 높이 (칸)
 const PAD = 0.15;
@@ -163,17 +166,25 @@ function Furniture({ p }: { p: Placement }) {
 export default function RoomView({
   locations,
   layout,
+  items,
   roomId,
+  openId,
+  sort,
 }: {
   locations: Location[];
   layout: Placement[];
+  items: Item[];
   roomId: string | null;
+  openId: string | null; // 상세 창을 열 가구·칸. 있으면 그 방을 보여준다
+  sort: SortKey;
 }) {
   const byId = new Map(locations.map((l) => [l.id, l]));
   const rooms = locations
     .filter((l) => l.parentId === null)
     .sort((a, b) => a.order - b.order);
-  const current = rooms.find((r) => r.id === roomId) ?? rooms[0];
+  const open = openId ? byId.get(openId) : undefined;
+  const shownId = open ? getRootId(locations, open.id) : roomId;
+  const current = rooms.find((r) => r.id === shownId) ?? rooms[0];
   if (!current)
     return (
       <p className="p-4 text-muted">
@@ -231,6 +242,15 @@ export default function RoomView({
           {current.name} 전체 목록
         </Link>
       </div>
+      {open?.parentId && (
+        <FurnitureSheet
+          open={open}
+          locations={locations}
+          items={items}
+          layout={layout}
+          sort={sort}
+        />
+      )}
     </>
   );
 }
@@ -318,7 +338,8 @@ function RoomPicture({
         return (
           <Link
             key={p.locationId}
-            href={`/room/?loc=${p.locationId}`}
+            href={`/?open=${p.locationId}`}
+            scroll={false}
             aria-label={nameOf(p.locationId)}
           >
             {/* 큰 방에서 작은 가구도 44px로 눌리게 하는 투명한 영역 */}

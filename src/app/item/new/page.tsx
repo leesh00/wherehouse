@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import Header from "@/components/Header";
 import ItemForm from "@/components/ItemForm";
+import { itemsHref } from "@/components/links";
 import { useInventory, useLoadInventory } from "@/hooks/useInventory";
 
 function NewItem() {
@@ -13,7 +14,7 @@ function NewItem() {
   const locations = useInventory((s) => s.locations);
   const items = useInventory((s) => s.items);
   const addItem = useInventory((s) => s.addItem);
-  const backHref = loc ? `/room/?loc=${loc}` : "/";
+  const backHref = loc ? itemsHref(locations, loc) : "/";
 
   return (
     <>
@@ -34,7 +35,7 @@ function NewItem() {
           submitLabel="등록"
           onSubmit={async (input) => {
             const saved = await addItem(input);
-            router.replace(`/room/?loc=${saved.locationId}`);
+            router.replace(itemsHref(locations, saved.locationId));
           }}
         />
       ) : (

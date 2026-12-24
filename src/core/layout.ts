@@ -9,18 +9,18 @@ export const HOUSE: Size = { w: 24, h: 16 };
 export const ROOM_SIZE: Size = { w: 6, h: 5 };
 export const ROOM_MIN = 2;
 
-/** w·h는 바닥에서 차지하는 칸, z는 그림의 높이(칸) */
+/** w·h는 바닥에서 차지하는 칸, z는 그림의 높이(칸), tone은 그림의 재질 색 */
 export const FURNITURE: Record<
   FurnitureKind,
-  Size & { name: string; z: number }
+  Size & { name: string; z: number; tone: "wood" | "metal" }
 > = {
-  fridge: { name: "냉장고", w: 2, h: 2, z: 3.4 },
-  drawer: { name: "서랍장", w: 2, h: 1, z: 1.8 },
-  wardrobe: { name: "옷장", w: 3, h: 1, z: 3.8 },
-  shelf: { name: "선반", w: 2, h: 1, z: 3 },
-  cabinet: { name: "수납장", w: 2, h: 1, z: 1.8 },
-  desk: { name: "책상", w: 3, h: 2, z: 1.5 },
-  etc: { name: "기타", w: 1, h: 1, z: 1 },
+  fridge: { name: "냉장고", w: 2, h: 2, z: 3.4, tone: "metal" },
+  drawer: { name: "서랍장", w: 2, h: 1, z: 1.8, tone: "wood" },
+  wardrobe: { name: "옷장", w: 3, h: 1, z: 3.8, tone: "wood" },
+  shelf: { name: "선반", w: 2, h: 1, z: 3, tone: "wood" },
+  cabinet: { name: "수납장", w: 2, h: 1, z: 1.8, tone: "wood" },
+  desk: { name: "책상", w: 3, h: 2, z: 1.5, tone: "wood" },
+  etc: { name: "기타", w: 1, h: 1, z: 1, tone: "metal" },
 };
 
 /** 위치 이름에 가구 이름이 들어 있으면 그 종류 ("1번 서랍장" → 서랍장). 없으면 기타 */
