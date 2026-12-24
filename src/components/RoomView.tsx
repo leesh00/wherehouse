@@ -1,8 +1,11 @@
+"use client";
+
 import Link from "next/link";
+import { useState } from "react";
 import FurnitureSheet from "@/components/FurnitureSheet";
 import { countExpiry } from "@/core/expiry";
-import { sortBackToFront, project } from "@/core/iso";
-import { FURNITURE } from "@/core/layout";
+import { project, sortBackToFront, unproject } from "@/core/iso";
+import { FURNITURE, moveWithin, overlaps } from "@/core/layout";
 import { getItemsInLocation, getRootId } from "@/core/location";
 import type { SortKey } from "@/core/sort";
 import type { FurnitureKind, Item, Location, Placement } from "@/core/types";
@@ -10,6 +13,8 @@ import type { FurnitureKind, Item, Location, Placement } from "@/core/types";
 const WALL = 4.6; // 벽 높이 (칸)
 const PAD = 0.15;
 const LINE = 0.05;
+// 브라우저 기본 초점 테두리는 viewBox 배율만큼 커져 그림을 덮으므로, 외곽선을 굵게 해서 표시한다
+const FOCUS = "outline-none focus-visible:[stroke-width:0.14]";
 
 type Tone = "wood" | "metal";
 /** 바닥 x·y·w·h에 놓인, 높이 z0~z1인 상자 */
@@ -171,6 +176,8 @@ export default function RoomView({
   roomId,
   openId,
   sort,
+  onDecorate,
+  onMove,
 }: {
   locations: Location[];
   layout: Placement[];
@@ -178,6 +185,8 @@ export default function RoomView({
   roomId: string | null;
   openId: string | null; // 상세 창을 열 가구·칸. 있으면 그 방을 보여준다
   sort: SortKey;
+  onDecorate: () => void; // 꾸미기 시작
+  onMove?: (moved: Placement) => void; // 있으면 꾸미기 중
 }) {
   const byId = new Map(locations.map((l) => [l.id, l]));
   const rooms = locations
@@ -195,8 +204,8 @@ export default function RoomView({
 
   const today = new Date().toLocaleDateString("sv-SE"); // 로컬 YYYY-MM-DD
   const floor = layout.find((p) => p.locationId === current.id);
-  const furniture = sortBackToFront(
-    layout.filter((p) => byId.get(p.locationId)?.parentId === current.id),
+  const furniture = layout.filter(
+    (p) => byId.get(p.locationId)?.parentId === current.id,
   );
 
   return (
@@ -224,6 +233,8 @@ export default function RoomView({
       </nav>
       {floor && (
         <RoomPicture
+          key={current.id}
+          onMove={onMove}
           name={current.name}
           floor={floor}
           furniture={furniture}
@@ -239,14 +250,25 @@ export default function RoomView({
           하위 위치를 추가하면 여기에 보입니다.
         </p>
       )}
-      <div className="px-4 pb-4">
-        <Link
-          href={`/room/?loc=${current.id}`}
-          className="flex min-h-11 items-center justify-center rounded-lg border border-line-strong font-semibold"
-        >
-          {current.name} 전체 목록
-        </Link>
-      </div>
+      {!onMove && (
+        <div className="flex gap-2 px-4 pb-4">
+          <Link
+            href={`/room/?loc=${current.id}`}
+            className="flex min-h-11 flex-1 items-center justify-center rounded-lg border border-line-strong font-semibold"
+          >
+            {current.name} 전체 목록
+          </Link>
+          {furniture.length > 0 && (
+            <button
+              type="button"
+              onClick={onDecorate}
+              className="min-h-11 rounded-lg border border-line-strong px-4 font-semibold"
+            >
+              꾸미기
+            </button>
+          )}
+        </div>
+      )}
       {open?.parentId && (
         <FurnitureSheet
           open={open}
@@ -263,16 +285,51 @@ export default function RoomView({
 function RoomPicture({
   name,
   floor,
-  furniture,
+  furniture: placed,
   nameOf,
   expiryOf,
+  onMove,
 }: {
   name: string;
   floor: Placement;
   furniture: Placement[];
   nameOf: (id: string) => string;
   expiryOf: (id: string) => ReturnType<typeof countExpiry>;
+  onMove?: (moved: Placement) => void;
 }) {
+  // 끌고 있는 가구. from은 누른 화면 좌표, to는 지금 가리키는 칸
+  const [drag, setDrag] = useState<{
+    start: Placement;
+    from: [number, number];
+    to: Placement;
+  } | null>(null);
+  const [blocked, setBlocked] = useState(false); // 화살표 키로 옮기려다 막힘
+  const isFree = (p: Placement) =>
+    !placed.some((o) => o.locationId !== p.locationId && overlaps(o, p));
+  const dragBlocked = drag !== null && !isFree(drag.to);
+  const furniture = sortBackToFront(
+    placed.map((p) => (p.locationId === drag?.to.locationId ? drag.to : p)),
+  );
+
+  /** 겹치면 옮기지 않는다 (끌어 놓은 가구는 제자리로 돌아간다) */
+  function drop(to: Placement) {
+    const free = isFree(to);
+    setBlocked(!free);
+    if (free) onMove?.(to);
+  }
+
+  function handleKey(e: React.KeyboardEvent, p: Placement) {
+    const step = {
+      ArrowRight: [1, 0],
+      ArrowLeft: [-1, 0],
+      ArrowDown: [0, 1],
+      ArrowUp: [0, -1],
+    }[e.key];
+    if (!step) return;
+    e.preventDefault(); // 화면 스크롤 막기
+    drop(moveWithin(p, p.x + step[0], p.y + step[1], floor));
+  }
+
   const { w, h } = floor;
   const [right] = project(w, 0);
   const [left] = project(0, h);
@@ -312,118 +369,196 @@ function RoomPicture({
   }
 
   return (
-    <svg
-      role="group"
-      aria-label={`${name} 그림`}
-      viewBox={`${left - PAD} ${-WALL - PAD} ${width} ${height}`}
-      className="max-h-[75dvh] w-full p-4"
-      stroke="var(--ink)"
-      strokeWidth={LINE}
-      strokeLinejoin="round"
-      strokeLinecap="round"
-    >
-      <polygon
-        fill="var(--wall-left)"
-        points={points(
-          project(0, h, WALL),
-          project(0, 0, WALL),
-          project(0, 0),
-          project(0, h),
-        )}
-      />
-      <polygon
-        fill="var(--wall-right)"
-        points={points(
-          project(0, 0, WALL),
-          project(w, 0, WALL),
-          project(w, 0),
-          project(0, 0),
-        )}
-      />
-      <polygon
-        fill="var(--floor)"
-        points={points(
-          project(0, 0),
-          project(w, 0),
-          project(w, h),
-          project(0, h),
-        )}
-      />
-      {furniture.map((p) => {
-        const z = FURNITURE[p.kind ?? "etc"].z;
-        const [cx, cy] = project(p.x + p.w / 2, p.y + p.h / 2, z / 2);
-        const min = 44 * px;
-        const { expired, soon } = expiryOf(p.locationId);
-        return (
-          <Link
-            key={p.locationId}
-            href={`/?open=${p.locationId}`}
-            scroll={false}
-            aria-label={[
-              nameOf(p.locationId),
-              expired && `유통기한 지남 ${expired}`,
-              soon && `유통기한 임박 ${soon}`,
-            ]
-              .filter(Boolean)
-              .join(", ")}
-          >
-            {/* 큰 방에서 작은 가구도 44px로 눌리게 하는 투명한 영역 */}
-            {project(p.w, 0)[0] - project(0, p.h)[0] < min && (
-              <rect
-                x={cx - min / 2}
-                y={cy - min / 2}
-                width={min}
-                height={min}
-                fill="transparent"
-                stroke="none"
-              />
-            )}
-            <Furniture p={p} />
-          </Link>
-        );
-      })}
-      {/* 이름은 다른 가구에 가리지 않게 맨 위에 그린다 */}
-      <g
-        aria-hidden
-        pointerEvents="none"
-        fill="var(--fg)"
-        stroke="var(--bg)"
-        strokeWidth={4 * px}
-        fontSize={12 * px}
-        fontWeight={600}
-        textAnchor="middle"
-        style={{ paintOrder: "stroke" }}
+    <>
+      <svg
+        role="group"
+        aria-label={`${name} 그림`}
+        viewBox={`${left - PAD} ${-WALL - PAD} ${width} ${height}`}
+        className={`max-h-[75dvh] w-full p-4 ${onMove ? "touch-none select-none" : ""}`}
+        // 끄는 동안 가구의 앞뒤 순서가 바뀌면 DOM이 옮겨지므로, 포인터는 움직이지 않는 svg가 잡는다
+        onPointerMove={(e) => {
+          const scale = e.currentTarget.getScreenCTM()?.a;
+          if (!drag || !scale) return;
+          const [dx, dy] = unproject(
+            (e.clientX - drag.from[0]) / scale,
+            (e.clientY - drag.from[1]) / scale,
+          );
+          const { start } = drag;
+          const to = moveWithin(
+            start,
+            start.x + Math.round(dx),
+            start.y + Math.round(dy),
+            floor,
+          );
+          if (to.x !== drag.to.x || to.y !== drag.to.y)
+            setDrag({ ...drag, to });
+        }}
+        onPointerUp={() => {
+          if (drag) drop(drag.to);
+          setDrag(null);
+        }}
+        onPointerCancel={() => setDrag(null)}
+        stroke="var(--ink)"
+        strokeWidth={LINE}
+        strokeLinejoin="round"
+        strokeLinecap="round"
       >
-        {labels.map((l) => (
-          <text key={l.id} x={l.x} y={l.y + 4 * px}>
-            {l.text}
-          </text>
-        ))}
-      </g>
-      {/* 유통기한이 지났거나 임박한 재고가 있으면 이름 끝 오른쪽 위에 ! 뱃지 */}
-      <g aria-hidden pointerEvents="none" stroke="none">
-        {labels
-          .filter((l) => l.alert)
-          .map((l) => {
-            const cx = l.x + l.w / 2 + 6 * px;
-            const cy = l.y - 6 * px;
+        <polygon
+          fill="var(--wall-left)"
+          points={points(
+            project(0, h, WALL),
+            project(0, 0, WALL),
+            project(0, 0),
+            project(0, h),
+          )}
+        />
+        <polygon
+          fill="var(--wall-right)"
+          points={points(
+            project(0, 0, WALL),
+            project(w, 0, WALL),
+            project(w, 0),
+            project(0, 0),
+          )}
+        />
+        <polygon
+          fill="var(--floor)"
+          points={points(
+            project(0, 0),
+            project(w, 0),
+            project(w, h),
+            project(0, h),
+          )}
+        />
+        {onMove && (
+          <g stroke="var(--muted)" strokeWidth={px} opacity={0.6}>
+            {Array.from({ length: w - 1 }, (_, i) => (
+              <polyline
+                key={`x${i}`}
+                points={points(project(i + 1, 0), project(i + 1, h))}
+              />
+            ))}
+            {Array.from({ length: h - 1 }, (_, i) => (
+              <polyline
+                key={`y${i}`}
+                points={points(project(0, i + 1), project(w, i + 1))}
+              />
+            ))}
+          </g>
+        )}
+        {furniture.map((p) => {
+          const z = FURNITURE[p.kind ?? "etc"].z;
+          const [cx, cy] = project(p.x + p.w / 2, p.y + p.h / 2, z / 2);
+          const min = 44 * px;
+          const { expired, soon } = expiryOf(p.locationId);
+          const shape = (
+            <>
+              {/* 큰 방에서 작은 가구도 44px로 눌리게 하는 투명한 영역 */}
+              {project(p.w, 0)[0] - project(0, p.h)[0] < min && (
+                <rect
+                  x={cx - min / 2}
+                  y={cy - min / 2}
+                  width={min}
+                  height={min}
+                  fill="transparent"
+                  stroke="none"
+                />
+              )}
+              <Furniture p={p} />
+            </>
+          );
+          if (onMove)
             return (
-              <g key={l.id}>
-                <circle cx={cx} cy={cy} r={6.5 * px} fill="var(--badge)" />
-                <text
-                  x={cx}
-                  y={cy + 3.5 * px}
-                  fill="#fff"
-                  fontSize={10 * px}
-                  fontWeight={800}
-                  textAnchor="middle"
-                >
-                  !
-                </text>
+              <g
+                key={p.locationId}
+                role="button"
+                tabIndex={0}
+                aria-label={`${nameOf(p.locationId)}, 가로 ${p.x + 1}칸 세로 ${p.y + 1}칸. 화살표 키로 옮기기`}
+                className={`cursor-move ${FOCUS}`}
+                opacity={
+                  dragBlocked && p.locationId === drag?.to.locationId ? 0.5 : 1
+                }
+                onKeyDown={(e) => handleKey(e, p)}
+                onPointerDown={(e) => {
+                  if (drag || e.button !== 0) return;
+                  e.currentTarget.ownerSVGElement?.setPointerCapture(
+                    e.pointerId,
+                  );
+                  setBlocked(false);
+                  setDrag({ start: p, from: [e.clientX, e.clientY], to: p });
+                }}
+              >
+                {shape}
               </g>
             );
-          })}
-      </g>
-    </svg>
+          return (
+            <Link
+              key={p.locationId}
+              href={`/?open=${p.locationId}`}
+              className={FOCUS}
+              scroll={false}
+              aria-label={[
+                nameOf(p.locationId),
+                expired && `유통기한 지남 ${expired}`,
+                soon && `유통기한 임박 ${soon}`,
+              ]
+                .filter(Boolean)
+                .join(", ")}
+            >
+              {shape}
+            </Link>
+          );
+        })}
+        {/* 이름은 다른 가구에 가리지 않게 맨 위에 그린다 */}
+        <g
+          aria-hidden
+          pointerEvents="none"
+          fill="var(--fg)"
+          stroke="var(--bg)"
+          strokeWidth={4 * px}
+          fontSize={12 * px}
+          fontWeight={600}
+          textAnchor="middle"
+          style={{ paintOrder: "stroke" }}
+        >
+          {labels.map((l) => (
+            <text key={l.id} x={l.x} y={l.y + 4 * px}>
+              {l.text}
+            </text>
+          ))}
+        </g>
+        {/* 유통기한이 지났거나 임박한 재고가 있으면 이름 끝 오른쪽 위에 ! 뱃지 */}
+        <g aria-hidden pointerEvents="none" stroke="none">
+          {labels
+            .filter((l) => l.alert)
+            .map((l) => {
+              const cx = l.x + l.w / 2 + 6 * px;
+              const cy = l.y - 6 * px;
+              return (
+                <g key={l.id}>
+                  <circle cx={cx} cy={cy} r={6.5 * px} fill="var(--badge)" />
+                  <text
+                    x={cx}
+                    y={cy + 3.5 * px}
+                    fill="#fff"
+                    fontSize={10 * px}
+                    fontWeight={800}
+                    textAnchor="middle"
+                  >
+                    !
+                  </text>
+                </g>
+              );
+            })}
+        </g>
+      </svg>
+      {onMove && (
+        <p role="status" className="px-4 pb-4 text-center text-sm text-muted">
+          {blocked || dragBlocked
+            ? "⚠ 다른 가구와 겹쳐서 놓을 수 없습니다."
+            : "가구를 끌어서 옮기세요."}
+        </p>
+      )}
+    </>
   );
 }

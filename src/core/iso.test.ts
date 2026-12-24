@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { project, sortBackToFront } from "./iso";
+import { project, sortBackToFront, unproject } from "./iso";
 
 describe("project", () => {
   it("x는 오른쪽 아래, y는 왼쪽 아래, z는 위로 간다", () => {
@@ -37,5 +37,13 @@ describe("sortBackToFront", () => {
       { id: "b", ...r },
     ];
     expect(sortBackToFront(list)).toHaveLength(2);
+  });
+});
+
+describe("unproject", () => {
+  it("project의 반대", () => {
+    const [x, y] = unproject(...project(3, -2));
+    expect(x).toBeCloseTo(3);
+    expect(y).toBeCloseTo(-2);
   });
 });

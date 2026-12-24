@@ -37,6 +37,18 @@ export const overlaps = (a: Rect, b: Rect) =>
 export const fitsIn = (r: Rect, area: Size) =>
   r.x >= 0 && r.y >= 0 && r.x + r.w <= area.w && r.y + r.h <= area.h;
 
+/** 영역 밖으로 나가지 않게 (x, y)로 옮긴다. 겹치는지는 overlaps로 따로 본다 */
+export const moveWithin = <T extends Rect>(
+  r: T,
+  x: number,
+  y: number,
+  area: Size,
+): T => ({
+  ...r,
+  x: Math.max(0, Math.min(x, area.w - r.w)),
+  y: Math.max(0, Math.min(y, area.h - r.h)),
+});
+
 /** 위→아래, 왼쪽→오른쪽으로 훑어 처음 들어가는 빈 자리. 없으면 null */
 export function findFreeSpot(
   taken: Rect[],

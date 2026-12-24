@@ -5,6 +5,7 @@ import {
   fitsIn,
   guessKind,
   HOUSE,
+  moveWithin,
   overlaps,
 } from "./layout";
 import { DEFAULT_LOCATIONS } from "./location";
@@ -128,5 +129,15 @@ describe("autoPlace", () => {
   it("바뀐 게 없으면 같은 배열을 돌려준다", () => {
     const layout = autoPlace(DEFAULT_LOCATIONS, []);
     expect(autoPlace(DEFAULT_LOCATIONS, layout)).toBe(layout);
+  });
+});
+
+describe("moveWithin", () => {
+  it("옮기되 방 밖으로는 나가지 않는다", () => {
+    const desk = { locationId: "a", x: 0, y: 0, w: 3, h: 2 };
+    const area = { w: 6, h: 5 };
+    expect(moveWithin(desk, 2, 1, area)).toEqual({ ...desk, x: 2, y: 1 });
+    expect(moveWithin(desk, 9, 9, area)).toEqual({ ...desk, x: 3, y: 3 });
+    expect(moveWithin(desk, -4, -1, area)).toEqual(desk);
   });
 });

@@ -13,6 +13,12 @@ export const project = (x: number, y: number, z = 0): [number, number] => [
   (x + y) / 2 - z,
 ];
 
+/** project의 반대. 화면에서 움직인 만큼이 바닥에서 몇 칸인지 */
+export const unproject = (sx: number, sy: number): [number, number] => [
+  sy + sx / (2 * COS30),
+  sy - sx / (2 * COS30),
+];
+
 /** a가 b보다 뒤(안쪽)에 있어 먼저 그려야 하는지. 화면에서 좌우로 비켜난 둘은 순서가 상관없다 */
 const isBehind = (a: Rect, b: Rect) =>
   (a.x + a.w <= b.x || a.y + a.h <= b.y) &&

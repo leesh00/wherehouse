@@ -9,6 +9,7 @@ import RoomView from "@/components/RoomView";
 import { getLocationPath } from "@/core/location";
 import { searchItems } from "@/core/search";
 import { toSortKey } from "@/core/sort";
+import type { Placement } from "@/core/types";
 import { useInventory, useLoadInventory } from "@/hooks/useInventory";
 
 function Home() {
@@ -21,6 +22,9 @@ function Home() {
   const locations = useInventory((s) => s.locations);
   const items = useInventory((s) => s.items);
   const layout = useInventory((s) => s.layout);
+  const saveLayout = useInventory((s) => s.saveLayout);
+  // 꾸미기 중인 배치. [완료] 전에는 화면에만 있다 (007). null이면 보기
+  const [draft, setDraft] = useState<Placement[] | null>(null);
   const searching = query.trim() !== "";
   const results = searchItems(items, query);
   const today = new Date().toLocaleDateString("sv-SE"); // 로컬 YYYY-MM-DD
@@ -33,6 +37,66 @@ function Home() {
     if (value) next.set("q", value);
     router.replace(next.size ? `/?${next}` : "/");
   }
+
+  async function handleDone() {
+    if (!draft) return;
+    try {
+      await saveLayout(draft);
+      setDraft(null);
+    } catch (err) {
+      alert(`저장하지 못했습니다. 다시 시도해 주세요. (${String(err)})`);
+    }
+  }
+
+  const room = (
+    <RoomView
+      locations={locations}
+      layout={draft ?? layout}
+      items={items}
+      roomId={roomId}
+      openId={params.get("open")}
+      sort={toSortKey(params.get("sort"))}
+      onDecorate={() => setDraft(layout)}
+      onMove={
+        draft
+          ? (moved) =>
+              setDraft(
+                draft.map((p) =>
+                  p.locationId === moved.locationId ? moved : p,
+                ),
+              )
+          : undefined
+      }
+    />
+  );
+
+  if (draft)
+    return (
+      <>
+        <Header
+          title="꾸미기"
+          action={
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setDraft(null)}
+                className="min-h-11 rounded-lg border border-line-strong px-4 font-semibold"
+              >
+                취소
+              </button>
+              <button
+                type="button"
+                onClick={handleDone}
+                className="min-h-11 rounded-lg bg-primary px-4 font-semibold text-on-primary"
+              >
+                완료
+              </button>
+            </div>
+          }
+        />
+        {room}
+      </>
+    );
 
   return (
     <>
@@ -83,14 +147,7 @@ function Home() {
           </>
         )
       ) : (
-        <RoomView
-          locations={locations}
-          layout={layout}
-          items={items}
-          roomId={roomId}
-          openId={params.get("open")}
-          sort={toSortKey(params.get("sort"))}
-        />
+        room
       )}
     </>
   );
