@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getExpiryLabel, getExpiryWarning } from "./expiry";
+import { countExpiry, getExpiryLabel } from "./expiry";
 
 const today = "2026-11-10";
 const label = (date?: string) =>
@@ -42,26 +42,16 @@ describe("getExpiryLabel", () => {
   });
 });
 
-describe("getExpiryWarning", () => {
-  const warn = (...dates: (string | undefined)[]) =>
-    getExpiryWarning(
-      dates.map((d) => ({ expiresAt: d && `${d}T00:00:00.000Z` })),
-      today,
-    );
-
-  it("지남과 임박(오늘~D-7)을 세고, 지남이 있으면 지남으로 표시", () => {
-    expect(warn("2026-11-09", "2026-11-10", "2026-11-17")).toEqual({
-      kind: "expired",
-      text: "지남 1 · 임박 2",
-    });
-    expect(warn("2026-11-12", "2026-12-31")).toEqual({
-      kind: "soon",
-      text: "임박 1",
-    });
-  });
-
-  it("경고할 재고가 없으면 null", () => {
-    expect(warn()).toBeNull();
-    expect(warn(undefined, "2026-11-18")).toBeNull();
+describe("countExpiry", () => {
+  it("지남과 임박(오늘~D-7)을 세고, 그 뒤나 기한 없음은 세지 않는다", () => {
+    const items = [
+      "2026-11-09",
+      "2026-11-10",
+      "2026-11-17",
+      "2026-11-18",
+      undefined,
+    ].map((d) => ({ expiresAt: d && `${d}T00:00:00.000Z` }));
+    expect(countExpiry(items, today)).toEqual({ expired: 1, soon: 2 });
+    expect(countExpiry([], today)).toEqual({ expired: 0, soon: 0 });
   });
 });

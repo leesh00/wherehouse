@@ -1,6 +1,6 @@
 import Link from "next/link";
 import FurnitureSheet from "@/components/FurnitureSheet";
-import { getExpiryWarning } from "@/core/expiry";
+import { countExpiry } from "@/core/expiry";
 import { sortBackToFront, project } from "@/core/iso";
 import { FURNITURE } from "@/core/layout";
 import { getItemsInLocation, getRootId } from "@/core/location";
@@ -228,8 +228,8 @@ export default function RoomView({
           floor={floor}
           furniture={furniture}
           nameOf={(id) => byId.get(id)?.name ?? ""}
-          warningOf={(id) =>
-            getExpiryWarning(getItemsInLocation(items, locations, id), today)
+          expiryOf={(id) =>
+            countExpiry(getItemsInLocation(items, locations, id), today)
           }
         />
       )}
@@ -265,13 +265,13 @@ function RoomPicture({
   floor,
   furniture,
   nameOf,
-  warningOf,
+  expiryOf,
 }: {
   name: string;
   floor: Placement;
   furniture: Placement[];
   nameOf: (id: string) => string;
-  warningOf: (id: string) => ReturnType<typeof getExpiryWarning>;
+  expiryOf: (id: string) => ReturnType<typeof countExpiry>;
 }) {
   const { w, h } = floor;
   const [right] = project(w, 0);
@@ -282,11 +282,11 @@ function RoomPicture({
   // 375px 화면(그림 폭 343px) 기준 1px이 몇 칸인지. 방 크기와 상관없이 글자 12px, 터치 44px을 지킨다
   const px = width / 343;
 
-  // 이름은 가구 윗면에, 유통기한 경고는 그 아랫줄에 쓴다. 앞쪽 가구부터 자리를 잡고, 겹치면 뒤쪽 이름을 한 줄씩 위로 올린다
+  // 이름은 가구 윗면에, 유통기한이 지난 재고 수는 그 아랫줄에 쓴다. 앞쪽 가구부터 자리를 잡고, 겹치면 뒤쪽 이름을 한 줄씩 위로 올린다
   const labels: {
     id: string;
     text: string;
-    warning: ReturnType<typeof warningOf>;
+    warning: string | null;
     x: number;
     y: number;
     w: number;
@@ -300,8 +300,9 @@ function RoomPicture({
       p.y + p.h / 2,
       FURNITURE[p.kind ?? "etc"].z,
     );
-    const warning = warningOf(p.locationId);
-    const w = Math.max(text.length, (warning?.text.length ?? -2) + 2) * 12 * px;
+    const { expired } = expiryOf(p.locationId);
+    const warning = expired ? `⚠ 지남 ${expired}` : null;
+    const w = Math.max(text.length, warning?.length ?? 0) * 12 * px;
     const h = (warning ? 30 : 15) * px;
     let y = top;
     const hits = (l: (typeof labels)[number]) =>
@@ -317,7 +318,7 @@ function RoomPicture({
       role="group"
       aria-label={`${name} 그림`}
       viewBox={`${left - PAD} ${-WALL - PAD} ${width} ${height}`}
-      className="max-h-[75dvh] w-full p-4"
+      className="max-h-[75dvh] w-full overflow-visible p-4"
       stroke="var(--ink)"
       strokeWidth={LINE}
       strokeLinejoin="round"
@@ -354,14 +355,19 @@ function RoomPicture({
         const z = FURNITURE[p.kind ?? "etc"].z;
         const [cx, cy] = project(p.x + p.w / 2, p.y + p.h / 2, z / 2);
         const min = 44 * px;
+        const { expired, soon } = expiryOf(p.locationId);
         return (
           <Link
             key={p.locationId}
             href={`/?open=${p.locationId}`}
             scroll={false}
-            aria-label={[nameOf(p.locationId), warningOf(p.locationId)?.text]
+            aria-label={[
+              nameOf(p.locationId),
+              expired && `유통기한 지남 ${expired}`,
+              soon && `유통기한 임박 ${soon}`,
+            ]
               .filter(Boolean)
-              .join(", 유통기한 ")}
+              .join(", ")}
           >
             {/* 큰 방에서 작은 가구도 44px로 눌리게 하는 투명한 영역 */}
             {project(p.w, 0)[0] - project(0, p.h)[0] < min && (
@@ -394,18 +400,47 @@ function RoomPicture({
           <text key={l.id} x={l.x} y={l.y + 4 * px}>
             {l.text}
             {l.warning && (
-              <tspan
-                x={l.x}
-                dy={15 * px}
-                fill={
-                  l.warning.kind === "expired" ? "var(--danger)" : "var(--warn)"
-                }
-              >
-                ⚠ {l.warning.text}
+              <tspan x={l.x} dy={15 * px} fill="var(--danger)">
+                {l.warning}
               </tspan>
             )}
           </text>
         ))}
+      </g>
+      {/* 임박한 재고가 있으면 가구 윗면 오른쪽 모서리에 작은 ! */}
+      <g aria-hidden pointerEvents="none">
+        {furniture
+          .filter((p) => expiryOf(p.locationId).soon)
+          .map((p) => {
+            const [x, y] = project(
+              p.x + p.w,
+              p.y,
+              FURNITURE[p.kind ?? "etc"].z,
+            );
+            return (
+              <g key={p.locationId}>
+                <circle
+                  cx={x}
+                  cy={y}
+                  r={8 * px}
+                  fill="var(--warn-soft)"
+                  stroke="var(--warn)"
+                  strokeWidth={1.5 * px}
+                />
+                <text
+                  x={x}
+                  y={y + 4 * px}
+                  fill="var(--warn)"
+                  stroke="none"
+                  fontSize={12 * px}
+                  fontWeight={700}
+                  textAnchor="middle"
+                >
+                  !
+                </text>
+              </g>
+            );
+          })}
       </g>
     </svg>
   );
