@@ -4,6 +4,7 @@ import {
   createLocation,
   flattenTree,
   getRootId,
+  getStockLocationId,
   moveLocation,
   removeLocation,
   getDescendantIds,
@@ -47,6 +48,22 @@ describe("위치 계산", () => {
     expect(
       getItemsInLocation(items, locations, "kitchen").map((i) => i.id),
     ).toEqual(["k"]);
+  });
+});
+
+describe("getStockLocationId", () => {
+  it("칸으로 나뉜 가구는 order가 가장 앞인 칸, 나머지는 그대로", () => {
+    const list = [
+      ...locations,
+      { id: "slot1", name: "1", parentId: "drawer1", depth: 2, order: -1 },
+    ];
+    expect(getStockLocationId(list, "drawer1")).toBe("slot1");
+    expect(getStockLocationId(list, "slot2")).toBe("slot2");
+    expect(getStockLocationId(list, "room")).toBe("room");
+    expect(getStockLocationId(list, "없는 id")).toBe(
+      getStockLocationId(list, ""),
+    );
+    expect(getStockLocationId([], "")).toBe("");
   });
 });
 

@@ -49,7 +49,9 @@ function EditItem() {
 
   return (
     <>
-      <Header title="재고 수정" backHref={deletedTo ?? backHref} />
+      {(deletedTo || !loaded || !item) && (
+        <Header title="재고 수정" backHref={deletedTo ?? backHref} />
+      )}
       {deletedTo ? (
         <p className="p-4">삭제 중…</p>
       ) : !loaded ? (
@@ -60,6 +62,8 @@ function EditItem() {
         <>
           <ItemForm
             key={item.id}
+            title="재고 수정"
+            backHref={backHref}
             locations={locations}
             others={items.filter((i) => i.id !== item.id)}
             initial={item}

@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ko" className="h-full antialiased">
+    <html lang="ko" className="h-full scroll-pt-18 antialiased">
       <body className="mx-auto min-h-full w-full max-w-[768px]">
         <ThemeSync />
         {children}

@@ -47,6 +47,20 @@ export function flattenTree(
   ]);
 }
 
+/** 칸으로 나뉜 가구인지 */
+export const hasSlots = (locations: Location[], loc: Location) =>
+  loc.depth === 1 && locations.some((l) => l.parentId === loc.id);
+
+/** 재고를 등록할 위치. 칸으로 나뉜 가구면 첫 번째 칸, 없는 위치면 첫 번째 방 */
+export function getStockLocationId(locations: Location[], id: string): string {
+  const loc =
+    locations.find((l) => l.id === id) ?? flattenTree(locations).at(0);
+  if (!loc) return "";
+  return hasSlots(locations, loc)
+    ? flattenTree(locations, loc.id)[0].id
+    : loc.id;
+}
+
 /** 가장 위(depth 0) 조상 id */
 export function getRootId(locations: Location[], id: string): string {
   let cur = locations.find((l) => l.id === id);

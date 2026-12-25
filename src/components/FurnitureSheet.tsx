@@ -64,7 +64,7 @@ export default function FurnitureSheet({
     >
       {/* 안쪽을 채워, 창 안의 빈 곳을 누른 것이 배경으로 잡히지 않게 한다 */}
       <div className="min-h-full pb-4">
-        <header className="sticky top-0 flex min-h-14 items-center gap-2 border-b border-line bg-bg px-2">
+        <header className="sticky top-0 z-10 flex min-h-14 items-center gap-2 border-b border-line bg-bg px-2">
           <button
             type="button"
             aria-label="닫기"
@@ -126,14 +126,12 @@ export default function FurnitureSheet({
           </nav>
         )}
 
+        {/* 칸을 골라도 가구 전체 기준으로 보여준다. 고른 칸은 위 제목과 ✓로 안다 */}
         <h3 className="px-4 pt-3 font-semibold">
-          {open.id === furniture.id && slots.length > 0
-            ? `${furniture.name} 전체`
-            : open.id === furniture.id
-              ? open.name
-              : `${furniture.name} > ${open.name}`}{" "}
+          {furniture.name}
+          {slots.length > 0 && " 전체"}{" "}
           <span className="font-normal text-muted">
-            재고 {count(open.id)}개
+            재고 {count(furniture.id)}개
           </span>
         </h3>
         <ItemList

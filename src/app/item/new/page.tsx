@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import Header from "@/components/Header";
 import ItemForm from "@/components/ItemForm";
 import { itemsHref } from "@/components/links";
+import { getStockLocationId } from "@/core/location";
 import { useInventory, useLoadInventory } from "@/hooks/useInventory";
 
 function NewItem() {
@@ -18,15 +19,16 @@ function NewItem() {
 
   return (
     <>
-      <Header title="재고 등록" backHref={backHref} />
       {loaded ? (
         <ItemForm
+          title="재고 등록"
+          backHref={backHref}
           locations={locations}
           others={items}
           initial={{
             name: "",
             category: "",
-            locationId: loc || locations[0]?.id || "",
+            locationId: getStockLocationId(locations, loc),
             quantity: 1,
             unit: "",
             purchasedAt: new Date().toLocaleDateString("sv-SE"), // 로컬 기준 오늘 YYYY-MM-DD
@@ -39,7 +41,10 @@ function NewItem() {
           }}
         />
       ) : (
-        <p className="p-4">불러오는 중…</p>
+        <>
+          <Header title="재고 등록" backHref={backHref} />
+          <p className="p-4">불러오는 중…</p>
+        </>
       )}
     </>
   );
