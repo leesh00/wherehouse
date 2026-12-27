@@ -70,6 +70,7 @@ export default function FurnitureSheet({
           <button
             type="button"
             aria-label="닫기"
+            data-back
             onClick={close}
             className="flex size-11 items-center justify-center text-xl"
           >

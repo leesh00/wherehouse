@@ -14,6 +14,7 @@ export default function Header({
       {backHref && (
         <Link
           href={backHref}
+          data-back // 안드로이드 뒤로가기가 누른다 (MainActivity.java)
           aria-label="뒤로"
           className="flex size-11 items-center justify-center text-xl"
         >

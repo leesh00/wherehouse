@@ -35,6 +35,12 @@ function Home() {
     router.replace(next.size ? `/?${next}` : "/");
   }
 
+  /** [취소]와 안드로이드 뒤로가기 */
+  function handleCancel() {
+    if (decorate.changed && !confirm("저장하지 않고 나갈까요?")) return;
+    decorate.cancel();
+  }
+
   async function handleDone() {
     try {
       await decorate.done();
@@ -65,7 +71,8 @@ function Home() {
             <div className="flex gap-2">
               <button
                 type="button"
-                onClick={decorate.cancel}
+                data-back
+                onClick={handleCancel}
                 className="min-h-11 rounded-lg border border-line-strong px-4 font-semibold"
               >
                 취소
@@ -106,6 +113,15 @@ function Home() {
           value={query}
           onChange={(e) => handleChange(e.target.value)}
         />
+        {/* 검색 중에 안드로이드 뒤로가기를 누르면 검색을 지우고 방으로 돌아간다. 화면에는 보이지 않는다 */}
+        {searching && (
+          <button
+            type="button"
+            hidden
+            data-back
+            onClick={() => handleChange("")}
+          />
+        )}
       </div>
       {!loaded ? (
         <p className="p-4">불러오는 중…</p>

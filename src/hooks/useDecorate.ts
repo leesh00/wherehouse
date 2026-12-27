@@ -74,6 +74,10 @@ export function useDecorate() {
     layout: draft?.layout ?? layout,
     edit, // null이면 보기
     start: () => setDraft({ locations, layout }),
+    /** 시작할 때와 달라졌는지. 옮겼다가 제자리로 돌려놓으면 false */
+    changed:
+      draft !== null &&
+      JSON.stringify(draft) !== JSON.stringify({ locations, layout }),
     cancel: () => setDraft(null),
     async done() {
       if (!draft) return;
