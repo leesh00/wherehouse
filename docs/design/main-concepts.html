@@ -1,0 +1,699 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>WhereHouse 메인 시안 3안</title>
+    <!-- 시안 전용. 앱에 넣을 때는 글꼴 파일을 함께 배포한다 (셋 다 OFL) -->
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Jua&family=IBM+Plex+Sans+KR:wght@400;600&family=IBM+Plex+Mono:wght@500&display=swap"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/galmuri@2.40.0/dist/galmuri.css"
+    />
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      body {
+        background: #d9dcdf;
+        color: #1d2126;
+        font-family: system-ui, sans-serif;
+        padding: 24px 0 48px;
+      }
+      .all {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 32px 28px;
+        justify-content: center;
+      }
+      .col {
+        width: 375px;
+      }
+      .col > h2 {
+        font-size: 18px;
+        margin-bottom: 10px;
+        padding: 0 4px;
+      }
+      .col > p {
+        font-size: 14px;
+        line-height: 1.6;
+        margin-top: 12px;
+        padding: 0 4px;
+      }
+      .phone {
+        height: 660px;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--fg);
+        font-family: var(--font);
+      }
+      .head {
+        height: 56px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 16px;
+      }
+      .search {
+        margin: 16px 16px 12px;
+        height: 44px;
+        display: flex;
+        align-items: center;
+        padding: 0 14px;
+        color: var(--muted);
+      }
+      .tabs {
+        display: flex;
+        gap: 8px;
+        padding: 0 16px;
+      }
+      .tabs span,
+      .foot span {
+        height: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0 16px;
+      }
+      .pic {
+        position: relative;
+        margin-top: 12px;
+      }
+      .pic svg {
+        display: block;
+        width: 100%;
+      }
+      .foot {
+        display: flex;
+        gap: 8px;
+        padding: 12px 16px;
+      }
+      .foot span:first-child {
+        flex: 1;
+      }
+
+      /* A. 아늑한 미니룸 */
+      .a {
+        --bg: #fff6f1;
+        --fg: #5a3b32;
+        --muted: #8a6458;
+        --font: "Jua", sans-serif;
+        font-size: 17px;
+      }
+      .a .head {
+        font-size: 21px;
+      }
+      .a .head b {
+        font-weight: 400;
+      }
+      .a .search {
+        background: #fff;
+        border-radius: 22px;
+        box-shadow: inset 0 0 0 2px #efd3c6;
+      }
+      .a .tabs span {
+        border-radius: 22px;
+        background: #fbe3d8;
+      }
+      .a .tabs .on {
+        background: #5a3b32;
+        color: #fff6f1;
+      }
+      .a .foot span {
+        border-radius: 16px;
+        background: #fff;
+        box-shadow:
+          0 0 0 2px #5a3b32,
+          0 4px 0 #5a3b32;
+      }
+      .a .foot span:last-child {
+        background: #ffc9b5;
+      }
+
+      /* B. 깔끔한 도면 */
+      .b {
+        --bg: #f5f8fc;
+        --fg: #17386e;
+        --muted: #4f6a96;
+        --font: "IBM Plex Sans KR", sans-serif;
+        font-size: 15px;
+      }
+      .b .head {
+        border-bottom: 1px solid #17386e;
+      }
+      .b .head b {
+        font-weight: 600;
+        font-size: 17px;
+      }
+      .b .search {
+        margin: 0;
+        height: 48px;
+        padding: 0 16px;
+        border-bottom: 1px solid #b9c8df;
+      }
+      .b .tabs {
+        padding: 0;
+        gap: 0;
+        border-bottom: 1px solid #b9c8df;
+      }
+      .b .tabs span {
+        flex: 1;
+        padding: 0;
+        border-right: 1px solid #b9c8df;
+      }
+      .b .tabs span:last-child {
+        border: 0;
+      }
+      .b .tabs .on {
+        background: #17386e;
+        color: #fff;
+        font-weight: 600;
+      }
+      .b .foot span {
+        border: 1px solid #17386e;
+      }
+      .b .foot span:last-child {
+        background: #17386e;
+        color: #fff;
+      }
+      .b .foot {
+        gap: 0;
+      }
+      .b .foot span:first-child {
+        border-right: 0;
+      }
+
+      /* C. 레트로 픽셀 */
+      .c {
+        --bg: #2a2547;
+        --fg: #f4ecd8;
+        --muted: #b9aede;
+        --font: "Galmuri11", monospace;
+        font-size: 12px;
+      }
+      .c .head {
+        background: #453c78;
+        box-shadow: inset 0 -4px 0 #1b1733;
+      }
+      .c .head b {
+        font-size: 24px;
+        font-weight: 400;
+      }
+      .c .search {
+        background: #1b1733;
+        box-shadow: 0 0 0 2px #6f63b0;
+      }
+      .c .tabs span,
+      .c .foot span {
+        background: #453c78;
+        box-shadow:
+          inset 2px 2px 0 #7f72c4,
+          inset -2px -2px 0 #1b1733;
+      }
+      .c .tabs .on,
+      .c .foot span:last-child {
+        background: #ffd35c;
+        color: #2a2547;
+        box-shadow:
+          inset 2px 2px 0 #fff2c2,
+          inset -2px -2px 0 #b9822a;
+      }
+      .c canvas {
+        display: block;
+        margin: 0 auto;
+        image-rendering: pixelated;
+      }
+      .c .lab {
+        position: absolute;
+        transform: translate(-50%, -50%);
+        white-space: nowrap;
+        background: #1b1733;
+        padding: 3px 5px 2px;
+        line-height: 12px;
+      }
+      .c .bad {
+        position: absolute;
+        width: 16px;
+        height: 16px;
+        background: #e8434b;
+        color: #fff;
+        text-align: center;
+        line-height: 17px;
+        box-shadow: 0 0 0 2px #1b1733;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="all" id="all"></div>
+    <script>
+      const ROOM = { w: 6, h: 5, wall: 4.6 };
+      // 뒤에서 앞으로 그리는 순서
+      const ITEMS = [
+        { name: "옷장", kind: "wardrobe", x: 0, y: 0, w: 3, h: 1, z: 3 },
+        { name: "선반", kind: "shelf", x: 4, y: 0, w: 2, h: 1, z: 2.4 },
+        {
+          name: "서랍장1",
+          kind: "drawer",
+          x: 0,
+          y: 2,
+          w: 1,
+          h: 2,
+          z: 1.4,
+          right: true,
+        },
+        {
+          name: "책상",
+          kind: "desk",
+          x: 2,
+          y: 2,
+          w: 3,
+          h: 1,
+          z: 1.2,
+          alert: true,
+        },
+      ];
+      /** 가구를 면(poly)과 손잡이(dot)로 바꾼다. role: top·front·side·panel·inset·base·book0~2 */
+      function build(p, poly, dot) {
+        const k = 0.84,
+          w = p.w * k,
+          h = p.h * k;
+        const B = { x: p.x + (p.w - w) / 2, y: p.y + (p.h - h) / 2, w, h };
+        const cub = (b, z0, z1, r) => {
+          const X = b.x + b.w,
+            Y = b.y + b.h;
+          poly(
+            [
+              [b.x, Y, z1],
+              [X, Y, z1],
+              [X, Y, z0],
+              [b.x, Y, z0],
+            ],
+            r || "front",
+          );
+          poly(
+            [
+              [X, Y, z1],
+              [X, b.y, z1],
+              [X, b.y, z0],
+              [X, Y, z0],
+            ],
+            r || "side",
+          );
+          poly(
+            [
+              [b.x, b.y, z1],
+              [X, b.y, z1],
+              [X, Y, z1],
+              [b.x, Y, z1],
+            ],
+            r || "top",
+          );
+        };
+        const grow = (b, d) => ({
+          x: b.x - d,
+          y: b.y - d,
+          w: b.w + 2 * d,
+          h: b.h + 2 * d,
+        });
+        const face = (b, z0, z1) => {
+          const at = (u, v) =>
+            p.right
+              ? [b.x + b.w, b.y + b.h * (1 - u), z0 + (z1 - z0) * v]
+              : [b.x + b.w * u, b.y + b.h, z0 + (z1 - z0) * v];
+          return {
+            pan: (a, c, d, e, r) =>
+              poly([at(a, c), at(d, c), at(d, e), at(a, e)], r || "panel"),
+            dot: (u, v) => dot(at(u, v)),
+          };
+        };
+        const drawers = (f, n) => {
+          for (let i = 0; i < n; i++) {
+            f.pan(0.07, i / n + 0.05, 0.93, (i + 1) / n - 0.04);
+            f.dot(0.5, (i + 0.5) / n);
+          }
+        };
+        if (p.kind === "drawer") {
+          cub(grow(B, -0.06), 0, 0.14, "base");
+          cub(B, 0.14, p.z - 0.12);
+          drawers(face(B, 0.14, p.z - 0.12), 3);
+          cub(grow(B, 0.05), p.z - 0.12, p.z);
+        } else if (p.kind === "wardrobe") {
+          cub(grow(B, -0.05), 0, 0.14, "base");
+          cub(B, 0.14, p.z - 0.14);
+          const f = face(B, 0.14, p.z - 0.14);
+          for (const u of [0.03, 0.51]) {
+            f.pan(u, 0.26, u + 0.46, 0.97);
+            f.pan(u + 0.08, 0.34, u + 0.38, 0.9, "inset");
+            f.pan(u, 0.03, u + 0.46, 0.22);
+            f.dot(u + 0.23, 0.13);
+          }
+          f.dot(0.45, 0.58);
+          f.dot(0.55, 0.58);
+          cub(grow(B, 0.05), p.z - 0.14, p.z);
+        } else if (p.kind === "shelf") {
+          cub(B, 0, p.z);
+          const f = face(B, 0, p.z);
+          for (let i = 0; i < 3; i++) {
+            const v = i / 3 + 0.04,
+              s = i === 1 ? 0.5 : 0.14;
+            f.pan(0.08, v, 0.92, v + 0.26, "inset");
+            f.pan(s, v, s + 0.1, v + 0.2, "book0");
+            f.pan(s + 0.1, v, s + 0.2, v + 0.16, "book1");
+            f.pan(s + 0.2, v, s + 0.3, v + 0.22, "book2");
+          }
+        } else {
+          const u = p.z - 0.14;
+          cub({ ...B, w: 0.14 }, 0, u);
+          const unit = { ...B, x: B.x + B.w - 0.95, w: 0.9 };
+          cub(unit, 0, u);
+          drawers(face(unit, 0, u), 3);
+          cub(grow(B, 0.05), u, p.z);
+        }
+      }
+      const WALLS = {
+        left: [
+          [0, ROOM.h, ROOM.wall],
+          [0, 0, ROOM.wall],
+          [0, 0, 0],
+          [0, ROOM.h, 0],
+        ],
+        right: [
+          [0, 0, ROOM.wall],
+          [ROOM.w, 0, ROOM.wall],
+          [ROOM.w, 0, 0],
+          [0, 0, 0],
+        ],
+        floor: [
+          [0, 0, 0],
+          [ROOM.w, 0, 0],
+          [ROOM.w, ROOM.h, 0],
+          [0, ROOM.h, 0],
+        ],
+      };
+      const GRID = [];
+      for (let i = 1; i < ROOM.w; i++)
+        GRID.push([
+          [i, 0, 0],
+          [i, ROOM.h, 0],
+        ]);
+      for (let i = 1; i < ROOM.h; i++)
+        GRID.push([
+          [0, i, 0],
+          [ROOM.w, i, 0],
+        ]);
+      const top3 = (p) => [p.x + p.w / 2, p.y + p.h / 2, p.z];
+
+      // ---- SVG (A, B) ----
+      const P = ([x, y, z]) => [(x - y) * 0.866, (x + y) * 0.5 - z];
+      const pts = (a) =>
+        a
+          .map((q) =>
+            P(q)
+              .map((n) => n.toFixed(3))
+              .join(),
+          )
+          .join(" ");
+      function svg(s) {
+        const px = 9.9 / 375;
+        const pg = (a, fill) => `<polygon points="${pts(a)}" fill="${fill}"/>`;
+        let o = `<svg viewBox="-4.52 ${s.y0} 9.9 ${5.7 - s.y0}" stroke="${s.line}" stroke-width="${s.sw * px}" stroke-linejoin="round" stroke-linecap="round" font-family="inherit">`;
+        o +=
+          pg(WALLS.left, s.left) +
+          pg(WALLS.right, s.right) +
+          pg(WALLS.floor, s.floor);
+        o +=
+          `<g stroke="${s.grid}" stroke-width="${px}">` +
+          GRID.map((g) => `<polyline points="${pts(g)}"/>`).join("") +
+          "</g>";
+        for (const p of ITEMS) {
+          const c = s.colors[p.name];
+          if (s.shadow)
+            o += `<g stroke="none">${pg(
+              [
+                [p.x, p.y + 0.1, 0],
+                [p.x + p.w + 0.05, p.y + 0.1, 0],
+                [p.x + p.w + 0.05, p.y + p.h + 0.12, 0],
+                [p.x, p.y + p.h + 0.12, 0],
+              ],
+              s.shadow,
+            )}</g>`;
+          build(
+            p,
+            (a, r) => (o += pg(a, c[r] ?? c.front)),
+            (q) => {
+              const [x, y] = P(q);
+              o += s.dot(x, y, px, c);
+            },
+          );
+        }
+        for (const p of ITEMS) {
+          const [x, y] = P(top3(p));
+          o += s.label(p, x, y, px);
+        }
+        return o + (s.extra ? s.extra(px) : "") + "</svg>";
+      }
+      const cozy = (topC, front, side, panel, knob) => ({
+        top: topC,
+        front,
+        side,
+        panel,
+        inset: side,
+        base: "#a8745c",
+        book0: "#f08a7b",
+        book1: "#fff3dc",
+        book2: "#7fb5a6",
+        knob,
+      });
+      const A = {
+        y0: -4.75,
+        sw: 2,
+        line: "#5a3b32",
+        left: "#dcecdf",
+        right: "#c9dfcf",
+        floor: "#fbe6c4",
+        grid: "#d9b98a",
+        shadow: "rgba(120,70,40,.18)",
+        colors: {
+          옷장: cozy("#ffe0d6", "#fdc9ba", "#eda995", "#ffd9cd", "#fff"),
+          선반: cozy("#f7d49a", "#efbf78", "#d9a25c", "#f7d49a", "#fff"),
+          서랍장1: cozy("#fff8ea", "#f3e2c4", "#fbeed6", "#fffaf0", "#f08a7b"),
+          책상: cozy("#f7d49a", "#efbf78", "#d9a25c", "#fbe0b3", "#fff"),
+        },
+        dot: (x, y, px, c) =>
+          `<circle cx="${x}" cy="${y}" r="${2.6 * px}" fill="${c.knob}" stroke-width="${1.5 * px}"/>`,
+        label: (p, x, y, px) => {
+          const w = (p.name.length * 13 + 16) * px;
+          return (
+            `<rect x="${x - w / 2}" y="${y - 11 * px}" width="${w}" height="${22 * px}" rx="${11 * px}" fill="#fff" stroke-width="${1.5 * px}"/><text x="${x}" y="${y + 5 * px}" font-size="${14 * px}" fill="#5a3b32" stroke="none" text-anchor="middle">${p.name}</text>` +
+            (p.alert
+              ? `<circle cx="${x + w / 2}" cy="${y - 10 * px}" r="${8 * px}" fill="#d63a33" stroke="#fff" stroke-width="${1.5 * px}"/><text x="${x + w / 2}" y="${y - 5.5 * px}" font-size="${12 * px}" fill="#fff" stroke="none" text-anchor="middle">!</text>`
+              : "")
+          );
+        },
+      };
+      const ink = "#17386e";
+      const plan = {
+        top: "#ffffff",
+        front: "#ffffff",
+        side: "#dfe8f5",
+        panel: "#ffffff",
+        inset: "#edf2fa",
+        base: ink,
+        book0: ink,
+        book1: "#fff",
+        book2: "#9fb6da",
+      };
+      const B = {
+        y0: -4.95,
+        sw: 1.1,
+        line: ink,
+        left: "#f5f8fc",
+        right: "#eaf0f9",
+        floor: "#ffffff",
+        grid: "#b9c8df",
+        colors: {
+          옷장: plan,
+          선반: plan,
+          서랍장1: { ...plan, front: "#dfe8f5", side: "#fff" },
+          책상: { ...plan, top: "#fde3e1" },
+        },
+        dot: (x, y, px) =>
+          `<path d="M${x - 2.5 * px} ${y}h${5 * px}" stroke-width="${1.6 * px}"/>`,
+        // 이름을 가구 위로 빼서 서로 가리지 않게 한다
+        label: (p, x, y, px) => {
+          const up = 34 * px,
+            t = p.alert ? `${p.name} · 기한 확인` : p.name,
+            w =
+              (t.replace(/[ ·\d]/g, "").length * 12.5 +
+                (t.length - t.replace(/[ ·\d]/g, "").length) * 6 +
+                12) *
+              px;
+          const c = p.alert ? "#b3261e" : ink;
+          return `<g stroke="${c}"><path d="M${x} ${y}v${-up}"/><circle cx="${x}" cy="${y}" r="${2.5 * px}" fill="${c}"/><rect x="${x - w / 2}" y="${y - up - 20 * px}" width="${w}" height="${20 * px}" fill="${p.alert ? c : "#fff"}"/></g><text x="${x}" y="${y - up - 5.6 * px}" font-size="${12.5 * px}" font-weight="600" fill="${p.alert ? "#fff" : c}" stroke="none" text-anchor="middle">${t}</text>`;
+        },
+        extra: (px) => {
+          const [ax, ay] = P([0, ROOM.h, 0]),
+            [bx, by] = P([ROOM.w, ROOM.h, 0]),
+            [cx, cy] = P([ROOM.w, 0, 0]);
+          const t = (x, y, r, s) =>
+            `<text transform="translate(${x} ${y}) rotate(${r})" font-size="${12 * px}" font-family="IBM Plex Mono" fill="#4f6a96" stroke="none" text-anchor="middle">${s}</text>`;
+          return (
+            t((ax + bx) / 2 - 0.22, (ay + by) / 2 + 0.38, 30, "3.0 m") +
+            t((bx + cx) / 2 + 0.22, (by + cy) / 2 + 0.38, -30, "2.5 m")
+          );
+        },
+      };
+
+      // ---- 픽셀 (C): 작은 캔버스에 직접 점을 찍고 2배로 키운다 ----
+      function pixel(cv) {
+        const W = 180,
+          H = 164,
+          T = 16,
+          Z = 15,
+          ox = 82,
+          oy = 71;
+        cv.width = W;
+        cv.height = H;
+        cv.style.width = W * 2 + "px";
+        const g = cv.getContext("2d");
+        const Q = ([x, y, z]) => [
+          Math.round(ox + (x - y) * T),
+          Math.round(oy + ((x + y) * T) / 2 - z * Z),
+        ];
+        const fill = (a, c) => {
+          g.fillStyle = c;
+          const ys = a.map((q) => q[1]);
+          for (let y = Math.min(...ys); y <= Math.max(...ys); y++) {
+            const xs = [];
+            a.forEach((p, i) => {
+              const q = a[(i + 1) % a.length];
+              if (p[1] === q[1]) {
+                if (p[1] === y) xs.push(p[0], q[0]);
+                return;
+              }
+              if (y >= Math.min(p[1], q[1]) && y <= Math.max(p[1], q[1]))
+                xs.push(p[0] + ((y - p[1]) * (q[0] - p[0])) / (q[1] - p[1]));
+            });
+            if (xs.length) {
+              const l = Math.round(Math.min(...xs));
+              g.fillRect(l, y, Math.round(Math.max(...xs)) - l + 1, 1);
+            }
+          }
+        };
+        const line = ([x, y], [X, Y], c) => {
+          g.fillStyle = c;
+          const n = Math.max(Math.abs(X - x), Math.abs(Y - y)) || 1;
+          for (let i = 0; i <= n; i++)
+            g.fillRect(
+              Math.round(x + ((X - x) * i) / n),
+              Math.floor(y + ((Y - y) * i) / n + 0.01),
+              1,
+              1,
+            );
+        };
+        const ring = (a, c) =>
+          a.forEach((p, i) => line(p, a[(i + 1) % a.length], c));
+        const K = "#1b1733";
+        for (const [k, c] of [
+          ["left", "#8a7cc9"],
+          ["right", "#7466b3"],
+          ["floor", "#e0cba0"],
+        ]) {
+          const a = WALLS[k].map(Q);
+          fill(a, c);
+        }
+        GRID.forEach((s) => line(Q(s[0]), Q(s[1]), "#c4a877"));
+        for (const k of ["left", "right", "floor"]) ring(WALLS[k].map(Q), K);
+        const pal = (t, f, s, l, i) => ({
+          top: t,
+          front: f,
+          side: s,
+          panel: f,
+          inset: i,
+          base: K,
+          book0: "#e8434b",
+          book1: "#ffd35c",
+          book2: "#58b7a4",
+          l,
+        });
+        const cols = {
+          옷장: pal("#7fd0c0", "#58b7a4", "#3b8a80", "#2c6a66", "#3b8a80"),
+          선반: pal("#f0a868", "#d9833f", "#a85a2c", "#7a3d22", "#7a3d22"),
+          서랍장1: pal("#fff2c2", "#d8b25a", "#f0cf7a", "#a67c34", "#d8b25a"),
+          책상: pal("#f0a868", "#d9833f", "#a85a2c", "#7a3d22", "#7a3d22"),
+        };
+        cols.서랍장1.panel = "#f0cf7a";
+        for (const p of ITEMS) {
+          const c = cols[p.name];
+          build(
+            p,
+            (a, r) => {
+              const q = a.map(Q);
+              fill(q, c[r]);
+              if (!r.startsWith("book"))
+                ring(q, r === "panel" || r === "inset" ? c.l : K);
+            },
+            (d) => {
+              const [x, y] = Q(d);
+              g.fillStyle = K;
+              g.fillRect(x - 1, y, 3, 2);
+              g.fillStyle = "#fff2c2";
+              g.fillRect(x, y, 1, 1);
+            },
+          );
+        }
+        return (p) => {
+          const [x, y] = Q(top3(p));
+          return [x * 2, y * 2];
+        };
+      }
+
+      // ---- 화면 ----
+      const phone = (
+        cls,
+        pic,
+      ) => `<div class="phone ${cls}"><div class="head"><b>WhereHouse</b><span>설정</span></div><div class="search">이름·분류·메모 검색</div>
+<div class="tabs"><span class="on">✓ 방</span><span>부엌</span><span>화장실</span><span>큰방</span></div><div class="pic">${pic}</div>
+<div class="foot"><span>방 전체 목록</span><span>꾸미기</span></div></div>`;
+      const col = (t, ph, d) =>
+        `<section class="col"><h2>${t}</h2>${ph}<p>${d}</p></section>`;
+      document.getElementById("all").innerHTML =
+        col(
+          "A. 아늑한 미니룸",
+          phone("a", svg(A)),
+          "갈색 선, 파스텔 가구, 둥근 버튼과 이름표. 참고로 주신 방 그림의 분위기에 가장 가깝습니다.",
+        ) +
+        col(
+          "B. 깔끔한 도면",
+          phone("b", svg(B)),
+          "남색 한 가지 선과 흰 면, 치수 표시. 이름을 가구 위로 빼서 가구 윗면을 가리지 않습니다.",
+        ) +
+        col(
+          "C. 레트로 픽셀",
+          phone("c", "<canvas></canvas>"),
+          "점으로 찍은 가구와 게임 창 모양 버튼. 어두운 배경이 기본입니다.",
+        );
+      const cv = document.querySelector("canvas"),
+        pos = pixel(cv);
+      for (const p of ITEMS) {
+        const [x, y] = pos(p),
+          l = document.createElement("div");
+        l.className = "lab";
+        l.textContent = p.name;
+        l.style.cssText = `left:${x + 7.5}px;top:${y}px`;
+        cv.parentNode.append(l);
+        if (p.alert) {
+          const b = document.createElement("div");
+          b.className = "bad";
+          b.textContent = "!";
+          b.style.cssText = `left:${x + 7.5 + l.offsetWidth / 2 - 4}px;top:${y - 20}px`;
+          cv.parentNode.append(b);
+        }
+      }
+    </script>
+  </body>
+</html>

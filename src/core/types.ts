@@ -42,6 +42,6 @@ export interface Placement {
   w: number;
   h: number;
   kind?: FurnitureKind; // 가구만
-  color?: FurnitureColor; // 가구만. 없으면 white
+  color?: FurnitureColor; // 가구만. 없으면 종류별 기본색(colorOf)
   front?: "left" | "right"; // 앞면이 보이는 쪽(화면 기준). 없으면 긴 쪽이 앞면
 }

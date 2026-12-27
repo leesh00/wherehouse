@@ -6,6 +6,15 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev"],
       "port": 3000
+    },
+    {
+      "name": "design",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "-e",
+        "require(\"http\").createServer((q,s)=>{const n=/^\\/([\\w-]+\\.html)$/.exec(q.url)?.[1]??\"room-3d.html\";s.setHeader(\"content-type\",\"text/html; charset=utf-8\");s.end(require(\"fs\").readFileSync(\"docs/design/\"+n))}).listen(3100,\"127.0.0.1\")"
+      ],
+      "port": 3100
     }
   ]
 }

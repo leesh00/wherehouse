@@ -20,20 +20,20 @@ export const FURNITURE: Record<
   FurnitureKind,
   Size & { name: string; z: number }
 > = {
-  fridge: { name: "냉장고", w: 2, h: 2, z: 2.7 },
-  drawer: { name: "서랍장", w: 2, h: 1, z: 1.4 },
-  wardrobe: { name: "옷장", w: 3, h: 1, z: 3 },
-  shelf: { name: "선반", w: 2, h: 1, z: 2.4 },
-  cabinet: { name: "수납장", w: 2, h: 1, z: 1.3 },
-  desk: { name: "책상", w: 3, h: 2, z: 1.2 },
-  etc: { name: "기타", w: 1, h: 1, z: 0.75 },
+  fridge: { name: "냉장고", w: 2, h: 2, z: 3.1 },
+  drawer: { name: "서랍장", w: 2, h: 1, z: 1.8 },
+  wardrobe: { name: "옷장", w: 3, h: 1, z: 3.3 },
+  shelf: { name: "선반", w: 2, h: 1, z: 2.8 },
+  cabinet: { name: "수납장", w: 2, h: 1, z: 1.5 },
+  desk: { name: "책상", w: 3, h: 2, z: 1.4 },
+  etc: { name: "기타", w: 1, h: 1, z: 0.8 },
 };
 
 /** 가구를 처음 나누는 단 수와, 나눌 수 있는 최대 단 수 */
 export const DEFAULT_SLOTS = 2;
 export const MAX_SLOTS = 10;
 
-/** 가구 색 이름. 실제 색은 globals.css의 data-color */
+/** 가구 색 이름. 실제 색은 furnitureParts.ts의 SKIN */
 export const FURNITURE_COLORS: Record<FurnitureColor, string> = {
   white: "화이트",
   black: "블랙",
@@ -42,6 +42,24 @@ export const FURNITURE_COLORS: Record<FurnitureColor, string> = {
   mint: "민트",
   sky: "하늘",
 };
+
+/** 가구 색. 고르지 않았으면 나무색, 냉장고는 흰색 (009) */
+export const colorOf = (p: Placement): FurnitureColor =>
+  p.color ?? (p.kind === "fridge" ? "white" : "wood");
+
+const SCALE = 0.9; // 차지하는 칸보다 작게 그려 가구 사이에 여백을 둔다
+
+/** 실제로 그리는 상자. 차지하는 칸의 가운데에 SCALE만큼 줄여 놓는다. z1은 높이 */
+export function drawnBox(p: Placement): Rect & { z1: number } {
+  const [w, h] = [p.w * SCALE, p.h * SCALE];
+  return {
+    x: p.x + (p.w - w) / 2,
+    y: p.y + (p.h - h) / 2,
+    w,
+    h,
+    z1: FURNITURE[p.kind ?? "etc"].z,
+  };
+}
 
 /** 위치 이름에 가구 이름이 들어 있으면 그 종류 ("서랍장1" → 서랍장). 없으면 기타 */
 export const guessKind = (name: string): FurnitureKind =>

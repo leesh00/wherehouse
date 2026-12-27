@@ -1,0 +1,691 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>WhereHouse 3D 방 시안</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      body {
+        background: #b9bfae;
+        color: #2f3227;
+        font-family: system-ui, sans-serif;
+        padding: 24px;
+      }
+      .all {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 28px;
+        justify-content: center;
+        align-items: flex-start;
+      }
+      h2 {
+        font-size: 17px;
+        margin-bottom: 10px;
+      }
+      .phone {
+        width: 375px;
+        height: 700px;
+        background: #e3e6d8;
+        overflow: hidden;
+      }
+      .head {
+        height: 56px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 16px;
+        font-weight: 700;
+      }
+      .head b {
+        font-size: 18px;
+      }
+      .search {
+        margin: 6px 16px 12px;
+        height: 44px;
+        border-radius: 12px;
+        background: #f6f7f0;
+        display: flex;
+        align-items: center;
+        padding: 0 14px;
+        color: #62675a;
+      }
+      .tabs {
+        display: flex;
+        gap: 8px;
+        padding: 0 16px;
+      }
+      .tabs span {
+        height: 44px;
+        border-radius: 12px;
+        padding: 0 15px;
+        display: flex;
+        align-items: center;
+        background: #f6f7f0;
+      }
+      .tabs .on {
+        background: #4d5a3c;
+        color: #fff;
+        font-weight: 700;
+      }
+      .pic {
+        position: relative;
+        margin-top: 8px;
+      }
+      .pic canvas {
+        display: block;
+      }
+      .lab {
+        position: absolute;
+        transform: translate(-50%, -50%);
+        background: #fffdf6;
+        border-radius: 9px;
+        padding: 3px 9px;
+        font-size: 13px;
+        font-weight: 700;
+        box-shadow: 0 1px 3px #0004;
+        white-space: nowrap;
+      }
+      .lab i {
+        position: absolute;
+        right: -7px;
+        top: -8px;
+        width: 17px;
+        height: 17px;
+        border-radius: 50%;
+        background: #c8322b;
+        color: #fff;
+        font: 800 12px/17px system-ui;
+        text-align: center;
+      }
+      .foot {
+        display: flex;
+        gap: 8px;
+        padding: 10px 16px;
+      }
+      .foot span {
+        height: 46px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0 18px;
+        font-weight: 700;
+        background: #f6f7f0;
+      }
+      .foot span:first-child {
+        flex: 1;
+      }
+      .foot span:last-child {
+        background: #4d5a3c;
+        color: #fff;
+      }
+    </style>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div class="all">
+      <section>
+        <h2>메인 화면</h2>
+        <div class="phone">
+          <div class="head"><b>WhereHouse</b><span>설정</span></div>
+          <div class="search">이름·분류·메모 검색</div>
+          <div class="tabs">
+            <span class="on">✓ 방</span><span>부엌</span><span>화장실</span
+            ><span>큰방</span>
+          </div>
+          <div class="pic" id="small"></div>
+          <div class="foot"><span>방 전체 목록</span><span>꾸미기</span></div>
+        </div>
+      </section>
+      <section>
+        <h2>크게 보기 (가구 디테일)</h2>
+        <div class="pic" id="big"></div>
+      </section>
+    </div>
+    <script type="module">
+      import * as THREE from "three";
+      import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+      import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
+
+      // 좌표: x는 오른쪽 아래, z는 왼쪽 아래, y는 위. 1 = 앱의 격자 한 칸(50cm)
+      const scene = new THREE.Scene();
+      const mat = (c, r = 0.8) =>
+        new THREE.MeshStandardMaterial({ color: c, roughness: r });
+      const M = {
+        wall: mat("#f6eee0"),
+        wallR: mat("#9dab87"),
+        slab: mat("#e6dac4"),
+        wood: mat("#bb8c64", 0.65),
+        woodD: mat("#946a4a", 0.65),
+        woodL: mat("#cfa57c", 0.65),
+        gap: mat("#6d4126"),
+        metal: mat("#d9cdb8", 0.35),
+        dark: mat("#3a3632", 0.5),
+        linen: mat("#f7f0e2", 0.95),
+        sage: mat("#8a9b72", 0.95),
+        sageD: mat("#5f7148", 0.95),
+        terra: mat("#c96f4a", 0.85),
+        mustard: mat("#d9a441", 0.95),
+        rug: mat("#d8c79c", 1),
+        leaf: mat("#5b8045", 0.7),
+        leafD: mat("#45693a", 0.7),
+        sky: new THREE.MeshStandardMaterial({
+          color: "#bcd3d6",
+          roughness: 0.2,
+        }),
+        paper: mat("#fbf6ea"),
+      };
+      const add = (g, m, x, y, z, p = scene) => {
+        const o = new THREE.Mesh(g, m);
+        o.position.set(x, y, z);
+        o.castShadow = o.receiveShadow = true;
+        p.add(o);
+        return o;
+      };
+      /** 모서리가 살짝 둥근 상자. 위치는 가장 작은 모서리 */
+      const box = (m, x, y, z, w, h, d, r = 0.04, p) =>
+        add(
+          new RoundedBoxGeometry(
+            w,
+            h,
+            d,
+            3,
+            Math.min(r, w / 2.01, h / 2.01, d / 2.01),
+          ),
+          m,
+          x + w / 2,
+          y + h / 2,
+          z + d / 2,
+          p,
+        );
+      const cyl = (m, x, y, z, r1, r2, h, p) =>
+        add(new THREE.CylinderGeometry(r1, r2, h, 28), m, x, y + h / 2, z, p);
+      /** 천: 둥근 상자에 잔주름 */
+      function cloth(m, x, y, z, w, h, d, r, wob = 0.02, p) {
+        let g = new THREE.BoxGeometry(w, h, d, 40, 10, 40);
+        g.deleteAttribute("uv");
+        g.deleteAttribute("normal");
+        g = mergeVertices(g);
+        const a = g.attributes.position,
+          v = new THREE.Vector3(),
+          q = new THREE.Vector3();
+        for (let i = 0; i < a.count; i++) {
+          v.fromBufferAttribute(a, i);
+          q.set(
+            THREE.MathUtils.clamp(v.x, -w / 2 + r, w / 2 - r),
+            THREE.MathUtils.clamp(v.y, -h / 2 + r, h / 2 - r),
+            THREE.MathUtils.clamp(v.z, -d / 2 + r, d / 2 - r),
+          );
+          const n = v.sub(q).normalize();
+          const side = 1 - Math.abs(n.y);
+          const s =
+            Math.sin(q.x * 3.1 + q.z * 1.7) * 0.5 +
+            Math.sin(q.z * 4.3 - q.x * 1.3) * 0.5;
+          q.addScaledVector(
+            n,
+            r + wob * s + side * wob * 1.2 * Math.sin((q.x + q.z) * 9),
+          );
+          a.setXYZ(i, q.x, q.y, q.z);
+        }
+        g.computeVertexNormals();
+        return add(g, m, x + w / 2, y + h / 2, z + d / 2, p);
+      }
+      /** 쿠션: 가운데가 부풀고 귀퉁이가 뾰족한 모양 */
+      function cushion(m, x, y, z, s, t) {
+        const g = new THREE.SphereGeometry(1, 36, 24),
+          a = g.attributes.position;
+        const e = (n, k) => Math.sign(n) * Math.pow(Math.abs(n), k);
+        for (let i = 0; i < a.count; i++) {
+          const X = e(a.getX(i), 0.55),
+            Y = e(a.getY(i), 0.55),
+            Z = a.getZ(i);
+          a.setXYZ(i, X * s, Y * s * 0.8, Z * t * (1 - 0.25 * (X * X + Y * Y)));
+        }
+        g.computeVertexNormals();
+        return add(g, m, x, y, z);
+      }
+      function plant(x, y, z, s, m = M.terra, n = 11, tall = 1) {
+        const g = new THREE.Group();
+        g.position.set(x, y, z);
+        g.scale.setScalar(s);
+        scene.add(g);
+        cyl(m, 0, 0, 0, 0.3, 0.22, 0.42, g);
+        cyl(m, 0, 0.36, 0, 0.33, 0.33, 0.1, g);
+        cyl(M.gap, 0, 0.42, 0, 0.27, 0.27, 0.05, g);
+        for (let i = 0; i < n; i++) {
+          const t = (i / n) * Math.PI * 2 * 2.4,
+            lean = 0.25 + 0.6 * (i / n),
+            l = (0.62 - 0.18 * (i / n)) * tall;
+          const leaf = new THREE.Mesh(
+            new THREE.SphereGeometry(1, 14, 10),
+            i % 3 ? M.leaf : M.leafD,
+          );
+          leaf.scale.set(0.13, l / 1.6, 0.035);
+          leaf.position.y = l / 1.7;
+          leaf.castShadow = leaf.receiveShadow = true;
+          const piv = new THREE.Group();
+          piv.position.y = 0.42;
+          piv.rotation.set(0, t, 0);
+          const tilt = new THREE.Group();
+          tilt.rotation.x = lean;
+          tilt.add(leaf);
+          piv.add(tilt);
+          g.add(piv);
+        }
+      }
+      const books = (x, y, z, dir, list) => {
+        let o = 0;
+        for (const [m, t, h] of list) {
+          dir === "x"
+            ? box(m, x + o, y, z, t, h, 0.34, 0.02)
+            : box(m, x, y, z + o, 0.34, h, t, 0.02);
+          o += t + 0.012;
+        }
+      };
+
+      // ---- 방 ----
+      const W = 6,
+        D = 5,
+        H = 3.9,
+        T = 0.24;
+      box(M.slab, -T, -0.36, -T, W + T, 0.28, D + T, 0.05);
+      box(M.wall, -T, -0.1, -T, T, H + 0.1, D + T, 0.03);
+      box(M.wallR, 0, -0.1, -T, W, H + 0.1, T, 0.03);
+      box(M.woodL, -T - 0.06, H, -T - 0.06, T + 0.12, 0.2, D + T + 0.1, 0.05);
+      box(M.woodL, -T - 0.06, H, -T - 0.06, W + T + 0.1, 0.2, T + 0.12, 0.05);
+      // 마루: 널빤지마다 색을 조금씩 다르게
+      for (let i = 0; i < 10; i++) {
+        let x = 0;
+        const cuts = i % 2 ? [2.2, 2.6, 1.2] : [1.3, 2.7, 2];
+        cuts.forEach((w, j) => {
+          const c = new THREE.Color("#b58a68").offsetHSL(
+            0,
+            0,
+            (((i * 7 + j * 5) % 6) - 2.5) * 0.011,
+          );
+          box(
+            mat(c, 0.7),
+            x + 0.008,
+            -0.1,
+            i * 0.5 + 0.008,
+            w - 0.016,
+            0.1,
+            0.484,
+            0.018,
+          );
+          x += w;
+        });
+      }
+      box(M.woodL, 0, 0, 0, 0.05, 0.2, D, 0.02);
+      box(M.woodL, 0, 0, 0, W, 0.2, 0.05, 0.02);
+
+      // ---- 침대 (4×2칸) ----
+      const bed = { x: 0.1, z: 0.1, w: 3.95, d: 2 };
+      for (const [x, z, h] of [
+        [0, 0, 1.75],
+        [0, 1.86, 1.75],
+        [3.81, 0, 0.72],
+        [3.81, 1.86, 0.72],
+      ])
+        box(M.woodD, bed.x + x, 0, bed.z + z, 0.14, h, 0.14, 0.035);
+      box(M.wood, bed.x + 0.02, 0.5, bed.z + 0.1, 0.1, 1.08, 1.8, 0.03);
+      box(M.woodL, bed.x - 0.02, 1.52, bed.z + 0.05, 0.18, 0.14, 1.9, 0.04);
+      for (let i = 0; i < 3; i++)
+        box(
+          M.woodL,
+          bed.x + 0.08,
+          0.62,
+          bed.z + 0.24 + i * 0.52,
+          0.08,
+          0.8,
+          0.44,
+          0.03,
+        );
+      box(M.wood, bed.x + 0.1, 0.24, bed.z + 1.87, 3.75, 0.26, 0.11, 0.03);
+      box(M.wood, bed.x + 0.1, 0.24, bed.z + 0.02, 3.75, 0.26, 0.11, 0.03);
+      box(M.wood, bed.x + 3.82, 0.24, bed.z + 0.1, 0.11, 0.38, 1.8, 0.03);
+      cloth(
+        M.linen,
+        bed.x + 0.16,
+        0.42,
+        bed.z + 0.1,
+        3.66,
+        0.44,
+        1.8,
+        0.14,
+        0.008,
+      );
+      cloth(
+        M.sage,
+        bed.x + 1.35,
+        0.4,
+        bed.z - 0.02,
+        2.55,
+        0.6,
+        2.08,
+        0.15,
+        0.022,
+      );
+      cloth(M.linen, bed.x + 1.12, 0.62, bed.z, 0.46, 0.41, 2.04, 0.12, 0.016);
+      {
+        const p = cushion(M.linen, 0.62, 1.12, 0.62, 0.42, 0.2);
+        p.rotation.set(-0.0, Math.PI / 2, 0, "YXZ");
+        p.rotateX(-0.5);
+        const q = cushion(M.linen, 0.62, 1.12, 1.5, 0.42, 0.2);
+        q.rotation.set(0, Math.PI / 2, 0, "YXZ");
+        q.rotateX(-0.5);
+        const r = cushion(M.mustard, 0.98, 1.1, 1.1, 0.32, 0.17);
+        r.rotation.set(0, Math.PI / 2 - 0.25, 0, "YXZ");
+        r.rotateX(-0.65);
+      }
+
+      // ---- 서랍장 (2×1칸, 4단) ----
+      {
+        const x = 4.2,
+          z = 0.12,
+          w = 1.7,
+          d = 0.95,
+          h = 2;
+        for (const [a, b] of [
+          [0.06, 0.06],
+          [w - 0.2, 0.06],
+          [0.06, d - 0.2],
+          [w - 0.2, d - 0.2],
+        ])
+          box(M.woodD, x + a, 0, z + b, 0.14, 0.24, 0.14, 0.03);
+        box(M.wood, x, 0.2, z, w, h - 0.3, d, 0.04);
+        box(
+          M.woodL,
+          x - 0.05,
+          h - 0.12,
+          z - 0.03,
+          w + 0.1,
+          0.12,
+          d + 0.1,
+          0.04,
+        );
+        box(
+          M.gap,
+          x + 0.07,
+          0.27,
+          z + d - 0.02,
+          w - 0.14,
+          h - 0.44,
+          0.03,
+          0.01,
+        );
+        for (let i = 0; i < 4; i++) {
+          const y = 0.29 + i * 0.395;
+          box(M.woodL, x + 0.1, y, z + d - 0.03, w - 0.2, 0.35, 0.09, 0.03);
+          box(
+            M.metal,
+            x + w / 2 - 0.2,
+            y + 0.15,
+            z + d + 0.05,
+            0.4,
+            0.07,
+            0.07,
+            0.03,
+          );
+        }
+        plant(x + 0.42, h, z + 0.48, 0.78, M.linen, 13, 1.15);
+        box(M.sageD, x + 0.85, h, z + 0.3, 0.6, 0.09, 0.42, 0.02);
+        box(M.paper, x + 0.88, h + 0.09, z + 0.33, 0.54, 0.07, 0.38, 0.02);
+        box(M.terra, x + 0.9, h + 0.16, z + 0.3, 0.5, 0.08, 0.4, 0.02);
+      }
+
+      // ---- 책상 (1.5×2.6칸) + 의자 ----
+      {
+        const x = 0.1,
+          z = 2.35,
+          w = 1.4,
+          d = 2.55,
+          h = 1.5;
+        box(M.woodL, x, h - 0.13, z, w, 0.13, d, 0.045);
+        for (const [a, b] of [
+          [0.06, 0.06],
+          [w - 0.2, 0.06],
+        ])
+          box(M.wood, x + a, 0, z + b, 0.14, h - 0.12, 0.14, 0.03);
+        box(M.wood, x + 0.1, h - 0.36, z + 0.1, w - 0.2, 0.24, 0.06, 0.02);
+        box(
+          M.wood,
+          x + w - 0.16,
+          h - 0.36,
+          z + 0.14,
+          0.06,
+          0.24,
+          d - 0.95,
+          0.02,
+        );
+        box(
+          M.wood,
+          x + 0.05,
+          0.08,
+          z + d - 0.88,
+          w - 0.12,
+          h - 0.2,
+          0.83,
+          0.035,
+        );
+        box(
+          M.gap,
+          x + w - 0.09,
+          0.14,
+          z + d - 0.82,
+          0.03,
+          h - 0.34,
+          0.71,
+          0.01,
+        );
+        for (let i = 0; i < 3; i++) {
+          const y = 0.16 + i * 0.385;
+          box(M.woodL, x + w - 0.1, y, z + d - 0.8, 0.09, 0.345, 0.67, 0.03);
+          const k = cyl(
+            M.metal,
+            x + w + 0.03,
+            y + 0.15,
+            z + d - 0.465,
+            0.05,
+            0.05,
+            0.07,
+          );
+          k.rotation.z = Math.PI / 2;
+        }
+        box(M.metal, x + 0.5, h, z + 0.85, 0.55, 0.04, 0.8, 0.02);
+        const s = box(
+          M.dark,
+          x + 0.42,
+          h + 0.02,
+          z + 0.85,
+          0.04,
+          0.55,
+          0.8,
+          0.02,
+        );
+        s.rotation.z = 0.22;
+        cyl(M.sageD, x + 0.35, h, z + 2.15, 0.2, 0.22, 0.05);
+        const arm = cyl(
+          M.metal,
+          x + 0.4,
+          h + 0.03,
+          z + 2.12,
+          0.025,
+          0.025,
+          0.75,
+        );
+        arm.rotation.z = -0.15;
+        const hd = add(
+          new THREE.CylinderGeometry(0.1, 0.24, 0.28, 28),
+          M.sageD,
+          x + 0.56,
+          h + 0.78,
+          z + 2.12,
+        );
+        hd.rotation.z = 0.45;
+        cyl(M.terra, x + 1.05, h, z + 0.5, 0.1, 0.09, 0.2);
+        books(x + 0.12, h, z + 0.1, "z", [
+          [M.terra, 0.12, 0.42],
+          [M.paper, 0.1, 0.36],
+          [M.sageD, 0.14, 0.46],
+          [M.mustard, 0.1, 0.38],
+        ]);
+      }
+      {
+        const x = 1.75,
+          z = 2.95;
+        for (const [a, b] of [
+          [0, 0],
+          [0.72, 0],
+          [0, 0.74],
+          [0.72, 0.74],
+        ])
+          box(M.woodD, x + a, 0, z + b, 0.1, 0.84, 0.1, 0.03);
+        box(M.wood, x - 0.03, 0.8, z - 0.03, 0.88, 0.1, 0.9, 0.04);
+        cloth(M.sage, x, 0.86, z, 0.8, 0.14, 0.84, 0.06, 0.006);
+        for (const b of [0, 0.74])
+          box(M.woodD, x + 0.74, 0.85, z + b, 0.09, 0.98, 0.1, 0.03);
+        for (const y of [1.12, 1.4, 1.68])
+          box(M.woodL, x + 0.75, y, z + 0.04, 0.07, 0.17, 0.76, 0.03);
+      }
+
+      // ---- 벽 장식: 창문(왼쪽 벽), 선반·액자(오른쪽 벽) ----
+      {
+        const z = 2.75,
+          y = 1.95,
+          d = 1.75,
+          h = 1.45;
+        box(M.sky, 0, y, z, 0.03, h, d, 0.01);
+        for (const a of [0, d - 0.12, d / 2 - 0.05])
+          box(
+            M.woodL,
+            0,
+            y,
+            z + a,
+            0.11,
+            h,
+            a === d / 2 - 0.05 ? 0.1 : 0.12,
+            0.025,
+          );
+        for (const b of [0, h - 0.12, h / 2 - 0.05])
+          box(M.woodL, 0, y + b, z, 0.11, 0.12, d, 0.025);
+        box(M.woodL, 0, y - 0.1, z - 0.1, 0.24, 0.1, d + 0.2, 0.03);
+      }
+      box(M.woodL, 0.7, 2.35, 0, 2.3, 0.1, 0.42, 0.03);
+      for (const x of [0.95, 2.65])
+        box(M.woodD, x, 2.12, 0, 0.08, 0.24, 0.3, 0.02);
+      books(0.85, 2.45, 0.04, "x", [
+        [M.sageD, 0.13, 0.5],
+        [M.paper, 0.1, 0.42],
+        [M.terra, 0.15, 0.47],
+        [M.mustard, 0.1, 0.52],
+        [M.paper, 0.13, 0.4],
+        [M.woodD, 0.12, 0.48],
+      ]);
+      plant(2.55, 2.45, 0.22, 0.55, M.terra, 10, 0.85);
+      const frame = (x, y, w, h, m) => {
+        box(M.woodD, x, y, 0, w, h, 0.08, 0.02);
+        box(M.paper, x + 0.07, y + 0.07, 0.05, w - 0.14, h - 0.14, 0.04, 0.01);
+        add(
+          new THREE.CircleGeometry(w * 0.2, 24),
+          m,
+          x + w / 2,
+          y + h / 2,
+          0.095,
+        );
+      };
+      frame(4.05, 2.75, 0.62, 0.8, M.terra);
+      frame(4.85, 2.95, 0.5, 0.6, M.mustard);
+
+      // ---- 러그, 화분 ----
+      cloth(M.rug, 2.95, 0, 2.55, 2.2, 0.08, 1.75, 0.035, 0.006);
+      cloth(M.sageD, 3.12, 0.03, 2.72, 1.86, 0.065, 1.41, 0.03, 0.004);
+      cloth(M.rug, 3.22, 0.045, 2.82, 1.66, 0.065, 1.21, 0.03, 0.004);
+      plant(5.5, 0, 3.95, 0.95, M.linen, 15, 1.35);
+
+      // ---- 한 방향 조명 ----
+      scene.add(new THREE.HemisphereLight("#fffaf0", "#c4ab90", 1.85));
+      const sun = new THREE.DirectionalLight("#fff3e0", 2.1);
+      sun.position.set(9, 11.5, 9.5);
+      sun.target.position.set(2.8, 0.5, 2);
+      sun.castShadow = true;
+      sun.shadow.mapSize.set(2048, 2048);
+      sun.shadow.radius = 5;
+      sun.shadow.bias = -0.0004;
+      sun.shadow.normalBias = 0.025;
+      Object.assign(sun.shadow.camera, {
+        left: -6,
+        right: 6,
+        top: 6,
+        bottom: -6,
+        near: 1,
+        far: 30,
+      });
+      scene.add(sun, sun.target);
+
+      // ---- 그리기: 앱의 core/iso.ts와 같은 각도 ----
+      function draw(id, w, h, labels) {
+        const el = document.getElementById(id),
+          r = new THREE.WebGLRenderer({
+            antialias: true,
+            alpha: true,
+            preserveDrawingBuffer: true,
+          });
+        r.setPixelRatio(Math.max(2, devicePixelRatio));
+        r.setSize(w, h);
+        r.shadowMap.enabled = true;
+        r.shadowMap.type = THREE.PCFShadowMap;
+        el.append(r.domElement);
+        const half = 4.18,
+          cam = new THREE.OrthographicCamera(
+            -half,
+            half,
+            (half * h) / w,
+            (-half * h) / w,
+            0.1,
+            60,
+          );
+        const c = new THREE.Vector3(2.9, 1.63, 2.4);
+        cam.position.copy(c).add(new THREE.Vector3(20, 20, 20));
+        cam.lookAt(c);
+        cam.updateMatrixWorld();
+        const t = performance.now();
+        r.render(scene, cam);
+        console.log(
+          id,
+          Math.round(performance.now() - t) + "ms",
+          r.info.render.triangles,
+          "triangles",
+        );
+        for (const [name, x, y, z, alert] of labels) {
+          const v = new THREE.Vector3(x, y, z).project(cam),
+            l = document.createElement("div");
+          l.className = "lab";
+          l.textContent = name;
+          l.style.left = ((v.x + 1) / 2) * w + "px";
+          l.style.top = ((1 - v.y) / 2) * h + "px";
+          if (alert) l.innerHTML += "<i>!</i>";
+          el.append(l);
+        }
+      }
+      draw("small", 375, 392, [
+        ["침대", 2.6, 1, 1.1],
+        ["서랍장1", 5.1, 1.75, 1.2],
+        ["책상", 0.9, 1.5, 3.9, true],
+      ]);
+      draw("big", 760, 790, []);
+      document.body.dataset.ready = "1";
+    </script>
+  </body>
+</html>

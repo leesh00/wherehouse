@@ -20,17 +20,12 @@ function RoomItems() {
   const exists = locations.some((l) => l.id === loc);
   const sortQuery = sort === "created" ? "" : `&sort=${sort}`;
 
-  // 하위 위치 칩: 이 위치가 속한 방의 [전체] + 모든 하위 위치. 누르면 loc가 바뀐다
+  // 탭: 이 위치가 속한 방의 [전체] + 가구. 가구 안 칸은 빼고, 가구를 누르면 모든 칸의 재고가 나온다
   const rootId = getRootId(locations, loc);
-  const rootPath = getLocationPath(locations, rootId);
   const chips = exists
     ? [
-        { id: rootId, label: "전체" },
-        ...flattenTree(locations, rootId).map((l) => ({
-          id: l.id,
-          // "방 > 서랍장1 > 2" → "서랍장1 > 2"
-          label: getLocationPath(locations, l.id).slice(rootPath.length + 3),
-        })),
+        { id: rootId, name: "전체" },
+        ...flattenTree(locations, rootId).filter((l) => l.depth === 1),
       ]
     : [];
 
@@ -52,7 +47,7 @@ function RoomItems() {
       />
       {chips.length > 1 && (
         <nav
-          aria-label="하위 위치"
+          aria-label="가구"
           className="flex gap-2 overflow-x-auto border-b border-line px-4 py-2"
         >
           {chips.map((c) => {
@@ -70,7 +65,7 @@ function RoomItems() {
                 }`}
               >
                 {selected && "✓ "}
-                {c.label}
+                {c.name}
               </Link>
             );
           })}

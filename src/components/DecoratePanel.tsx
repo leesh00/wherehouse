@@ -1,5 +1,7 @@
 import { useState } from "react";
+import { SKIN } from "@/components/furnitureParts";
 import {
+  colorOf,
   FURNITURE,
   FURNITURE_COLORS,
   HOUSE,
@@ -116,7 +118,7 @@ export function FurnitureEditor({
   canRemove: boolean; // 재고가 있으면 false
   slotCount: number;
 }) {
-  const color = p.color ?? "white";
+  const color = colorOf(p);
   return (
     <section
       aria-label={`${name} 편집`}
@@ -185,11 +187,11 @@ export function FurnitureEditor({
             <button
               key={c}
               type="button"
-              data-color={c}
               aria-label={FURNITURE_COLORS[c]}
               title={FURNITURE_COLORS[c]}
               aria-pressed={c === color}
-              className="size-11 rounded-full border border-line-strong bg-(--c) font-bold text-(--a)"
+              className="size-11 rounded-full border border-line-strong font-bold"
+              style={{ background: SKIN[c].top, color: SKIN[c].ink }}
               onClick={() => onColor(c)}
             >
               {c === color && "✓"}

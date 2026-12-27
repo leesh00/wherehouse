@@ -1,9 +1,12 @@
 "use client";
 
+import { Jua } from "next/font/google";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
+import { SKIN } from "@/components/furnitureParts";
 import ItemList from "@/components/ItemList";
+import { colorOf } from "@/core/layout";
 import {
   flattenTree,
   getItemsInLocation,
@@ -36,8 +39,7 @@ export default function FurnitureSheet({
       ? (locations.find((l) => l.id === open.parentId) ?? open)
       : open;
   const slots = flattenTree(locations, furniture.id);
-  const color =
-    layout.find((p) => p.locationId === furniture.id)?.color ?? "white";
+  const placement = layout.find((p) => p.locationId === furniture.id);
   const count = (id: string) => getItemsInLocation(items, locations, id).length;
   const href = (id: string, s: string = sort) =>
     `/?open=${id}${s === "created" ? "" : `&sort=${s}`}`;
@@ -85,45 +87,18 @@ export default function FurnitureSheet({
         </header>
 
         {slots.length > 0 && (
-          <nav aria-label={`${furniture.name} 안의 칸`} className="p-4">
-            <ul
-              data-color={color}
-              className="mx-auto flex max-w-80 flex-col gap-2 rounded-md border p-3"
-              style={{
-                background: "var(--c)",
-                borderColor: "var(--a)",
-                color: "var(--a)",
-              }}
-            >
-              {slots.map((s) => {
-                const selected = s.id === open.id;
-                return (
-                  <li key={s.id}>
-                    {/* 고른 칸을 다시 누르면 가구 전체로 돌아간다 */}
-                    <Link
-                      replace
-                      scroll={false}
-                      href={href(selected ? furniture.id : s.id)}
-                      aria-current={selected ? "true" : undefined}
-                      className={`flex min-h-14 items-center justify-between gap-2 rounded-sm border px-3 ${
-                        selected ? "font-bold ring-2 ring-(--a)" : ""
-                      }`}
-                      style={{
-                        background: "var(--c-front)",
-                        borderColor: "var(--a)",
-                      }}
-                    >
-                      <span className="min-w-0 truncate">
-                        {selected && "✓ "}
-                        {s.name}
-                      </span>
-                      <span className="shrink-0 text-sm">{count(s.id)}개</span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </nav>
+          <SlotsFront
+            label={`${furniture.name} 안의 칸`}
+            placement={placement}
+            slots={slots.map((s) => ({
+              id: s.id,
+              name: s.name,
+              count: count(s.id),
+              selected: s.id === open.id,
+              // 고른 칸을 다시 누르면 가구 전체로 돌아간다
+              href: href(s.id === open.id ? furniture.id : s.id),
+            }))}
+          />
         )}
 
         {/* 칸을 골라도 가구 전체 기준으로 보여준다. 고른 칸은 위 제목과 ✓로 안다 */}
@@ -145,3 +120,119 @@ export default function FurnitureSheet({
     </dialog>
   );
 }
+
+// 칸 이름표 글꼴. 빌드할 때 받아 앱에 함께 넣으므로 인터넷이 없어도 나온다 (OFL)
+const jua = Jua({ weight: "400", preload: false });
+
+const TAG =
+  "min-w-0 truncate rounded-sm bg-[#fbf6ea] px-2.5 py-0.5 text-lg/6 text-[#2b2320] shadow-[0_1px_2px_rgb(0_0_0/0.35)]";
+/** 도드라진 판. 위는 밝고 아래는 어둡게 해 3D 그림의 둥근 모서리처럼 보인다 */
+const RAISED =
+  "shadow-[inset_0_2px_0_rgb(255_255_255/0.35),inset_0_-2px_0_rgb(0_0_0/0.12),0_2px_3px_rgb(0_0_0/0.35)]";
+
+/** 메인의 3D 가구를 정면에서 본 모습 (009). 칸 하나가 서랍·문·선반 한 단이다 */
+function SlotsFront({
+  label,
+  placement,
+  slots,
+}: {
+  label: string;
+  placement?: Placement;
+  slots: {
+    id: string;
+    name: string;
+    count: number;
+    selected: boolean;
+    href: string;
+  }[];
+}) {
+  const { body, top, dark, knob } =
+    SKIN[placement ? colorOf(placement) : "wood"];
+  const kind = placement?.kind;
+  const isShelf = kind === "shelf";
+  const hasFrame = kind === "wardrobe" || kind === "cabinet"; // 문틀이 있는 문
+  const hasDoors = hasFrame || kind === "fridge";
+
+  return (
+    <nav
+      aria-label={label}
+      className={`relative px-4 pt-5 ${jua.className}`}
+      // 방의 벽, 걸레받이, 마루
+      style={{
+        background:
+          "linear-gradient(to top, #b58a68 26px, #cfa57c 26px 34px, #97a37f 34px)",
+      }}
+    >
+      <div className="mx-auto max-w-80">
+        <div
+          className={`relative h-4 rounded-sm ${RAISED}`}
+          style={{ background: top }}
+        />
+        <ul
+          className="mx-1.5 flex flex-col gap-1.5 p-2.5"
+          style={{ background: body }}
+        >
+          {slots.map((s) => (
+            <li
+              key={s.id}
+              className="rounded-sm p-0.5"
+              style={{
+                background: isShelf
+                  ? top
+                  : `color-mix(in srgb, ${body}, black 22%)`,
+              }}
+            >
+              <Link
+                replace
+                scroll={false}
+                href={s.href}
+                aria-current={s.selected ? "true" : undefined}
+                className={`flex min-h-14 items-center gap-2 rounded-sm px-3 ${
+                  isShelf ? "shadow-[inset_0_8px_10px_rgb(0_0_0/0.3)]" : RAISED
+                } ${hasFrame ? "border-8" : ""} ${s.selected ? "outline-3 outline-[#18181b]" : ""}`}
+                style={{
+                  background: isShelf
+                    ? `color-mix(in srgb, ${body}, black 18%)`
+                    : hasFrame
+                      ? body
+                      : top,
+                  borderColor: top,
+                }}
+              >
+                <span className="flex min-w-0 flex-1">
+                  <span className={TAG}>
+                    {s.selected && "✓ "}
+                    {s.name}
+                  </span>
+                </span>
+                {!isShelf && !hasDoors && <Handle color={knob} />}
+                <span className="flex flex-1 justify-end">
+                  <span className={TAG}>{s.count}개</span>
+                </span>
+                {hasDoors && <Handle color={knob} upright />}
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <div className="mx-3 flex justify-between">
+          {[0, 1].map((i) => (
+            <span key={i} className="h-4 w-5" style={{ background: dark }} />
+          ))}
+        </div>
+      </div>
+      <div className="h-3" />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 bg-(--dim)"
+      />
+    </nav>
+  );
+}
+
+const Handle = ({ color, upright }: { color: string; upright?: boolean }) => (
+  <span
+    aria-hidden
+    className={`shrink-0 rounded-full shadow-[0_2px_2px_rgb(0_0_0/0.35)] ${upright ? "h-8 w-2" : "h-2 w-16"}`}
+    style={{ background: color }}
+  />
+);
